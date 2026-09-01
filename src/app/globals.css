@@ -1,0 +1,45 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================================
+   Gaya dasar aplikasi generator.
+   Arah desain: bersih dan lapang, tipografi rapat pada ukuran besar,
+   gerakan halus dan singkat. Gaya website hasil dipisah di SiteRenderer.tsx
+   agar keduanya tidak saling memengaruhi.
+   ========================================================================== */
+
+:root{
+  color-scheme: light;
+  --ease: cubic-bezier(.16,1,.3,1);
+  --ring: 0 0 0 3px rgb(6 78 59 / .12);
+}
+
+html{ -webkit-text-size-adjust:100% }
+
+body{
+  @apply bg-white text-slate-900;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -.006em;
+}
+
+h1,h2,h3{ letter-spacing:-.028em; text-wrap:balance }
+p { text-wrap:pretty }
+
+::selection{ background:#064e3b; color:#fff }
+
+/* fokus keyboard yang terlihat jelas namun tidak mengganggu */
+:focus-visible{ outline:2px solid #065f46; outline-offset:2px; border-radius:6px }
+
+/* pemunculan halus saat halaman dibuka */
+@keyframes naik{ from{opacity:0; transform:translateY(10px)} to{opacity:1; transform:none} }
+.naik{ animation:naik .55s var(--ease) both }
+.naik-2{ animation-delay:.07s } .naik-3{ animation-delay:.14s } .naik-4{ animation-delay:.21s }
+@media (prefers-reduced-motion: reduce){ .naik{ animation:none } }
+
+/* batang gulir yang lebih halus pada panel */
+.gulir::-webkit-scrollbar{ width:8px; height:8px }
+.gulir::-webkit-scrollbar-thumb{ background:#d7dde3; border-radius:99px }
+.gulir::-webkit-scrollbar-thumb:hover{ background:#c2cad2 }
+.gulir::-webkit-scrollbar-track{ background:transparent }

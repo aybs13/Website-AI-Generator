@@ -1,0 +1,36 @@
+# ---------- dependensi ----------
+node_modules/
+
+# ---------- hasil build ----------
+.next/
+out/
+build/
+*.tsbuildinfo
+
+# ---------- rahasia: JANGAN PERNAH dikomit ----------
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# ---------- data runtime (isi website & foto pengguna) ----------
+data/db.json
+data/uploads/*
+!data/uploads/.gitkeep
+
+# ---------- berkas sementara ----------
+*.log
+npm-debug.log*
+*.zip
+_u*.zip
+upd*.zip
+.cache/
+coverage/
+
+# ---------- sistem operasi & editor ----------
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

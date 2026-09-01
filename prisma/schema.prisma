@@ -1,0 +1,75 @@
+// Rancangan basis data sesuai Tabel 3.6 pada laporan.
+// Runtime aplikasi ini memakai penyimpanan berkas JSON (src/lib/store.ts)
+// agar dapat dijalankan tanpa memasang PostgreSQL. Skema di bawah adalah
+// rancangan produksi yang siap dipakai bila database diaktifkan.
+
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql"; url = env("DATABASE_URL") }
+
+model User {
+  id           String     @id @default(cuid())
+  nama         String
+  email        String     @unique
+  passwordHash String
+  createdAt    DateTime   @default(now())
+  businesses   Business[]
+}
+
+model Business {
+  id        String    @id @default(cuid())
+  userId    String
+  namaUsaha String
+  kategori  String
+  deskripsi String
+  wilayah   String?
+  kontakWa  String
+  user      User      @relation(fields: [userId], references: [id])
+  sites     Site[]
+  products  Product[]
+}
+
+model Site {
+  id          String           @id @default(cuid())
+  businessId  String
+  subdomain   String           @unique
+  tema        String
+  status      String           @default("draft")
+  publishedAt DateTime?
+  business    Business         @relation(fields: [businessId], references: [id])
+  versions    SiteVersion[]
+  logs        GenerationLog[]
+}
+
+model SiteVersion {
+  id         String   @id @default(cuid())
+  siteId     String
+  kontenJson Json
+  promptHash String
+  versi      Int
+  catatan    String?
+  createdAt  DateTime @default(now())
+  site       Site     @relation(fields: [siteId], references: [id])
+}
+
+model Product {
+  id         String   @id @default(cuid())
+  businessId String
+  nama       String
+  harga      Int
+  deskripsi  String?
+  gambarUrl  String?
+  urutan     Int
+  business   Business @relation(fields: [businessId], references: [id])
+}
+
+model GenerationLog {
+  id         String   @id @default(cuid())
+  siteId     String
+  tokenMasuk Int
+  tokenKeluar Int
+  durasiMs   Int
+  percobaan  Int
+  status     String
+  createdAt  DateTime @default(now())
+  site       Site     @relation(fields: [siteId], references: [id])
+}

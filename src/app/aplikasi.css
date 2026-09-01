@@ -1,0 +1,33 @@
+/* ==========================================================================
+   HALAMAN APLIKASI (wizard & dasbor) — nuansa gelap yang sama dengan
+   halaman muka, sehingga seluruh produk terasa satu kesatuan.
+   Panggung pratinjau sengaja dibiarkan terang, karena di situlah website
+   hasil ditampilkan dan warnanya tidak boleh terpengaruh.
+   ========================================================================== */
+
+body:has(.app), body:has(.mkt){
+  background:#07090c;
+  color:#e6ecea;
+}
+body:has(.app){
+  background-image:
+    radial-gradient(56% 40% at 12% -6%, rgba(15,118,110,.20), transparent 62%),
+    radial-gradient(48% 36% at 92% 2%, rgba(30,58,138,.20), transparent 62%);
+  background-attachment:fixed;
+}
+
+/* kartu kaca yang dipakai kartu formulir, panggung pratinjau, dan panel kanan */
+.kaca{
+  border:1px solid rgba(255,255,255,.10);
+  background:linear-gradient(160deg, rgba(255,255,255,.055), rgba(255,255,255,.018));
+  backdrop-filter:blur(14px);
+  box-shadow:0 1px 0 rgba(255,255,255,.05) inset, 0 24px 60px -34px rgba(0,0,0,.9);
+}
+
+.app h1,.app h2,.app h3{color:#f2f6f5}
+.app select option{background:#0c1014; color:#e6ecea}
+.app ::placeholder{color:#64748b}
+
+/* batang gulir gelap pada panel */
+.app .gulir::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16)}
+.app .gulir::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.26)}
