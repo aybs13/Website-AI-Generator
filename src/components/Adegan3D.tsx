@@ -92,7 +92,7 @@ export default function Adegan3D() {
 
       let perender: import("three").WebGLRenderer;
       try {
-        perender = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+        perender = new THREE.WebGLRenderer({ antialias: false, alpha: true, powerPreference: "high-performance" });
       } catch {
         return; // perangkat tanpa WebGL
       }
@@ -100,7 +100,7 @@ export default function Adegan3D() {
       const lebar = () => wadahEl.clientWidth || 1;
       const tinggi = () => wadahEl.clientHeight || 1;
 
-      perender.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+      perender.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
       perender.setSize(lebar(), tinggi());
       perender.toneMapping = THREE.ACESFilmicToneMapping;
       perender.toneMappingExposure = 1.15;
@@ -127,8 +127,8 @@ export default function Adegan3D() {
         iridescenceThicknessRange: [120, 460],
         clearcoat: 1,
         clearcoatRoughness: 0.06,
-        color: new THREE.Color("#dfe7ff"),
-        attenuationColor: new THREE.Color("#7ee0c0"),
+        color: new THREE.Color("#f1ebff"),
+        attenuationColor: new THREE.Color("#9b7bff"),
         attenuationDistance: 3.2,
       });
 
@@ -139,12 +139,12 @@ export default function Adegan3D() {
       induk.position.x = 2.6;
       adegan.add(induk);
 
-      const simpul = new THREE.Mesh(new THREE.TorusKnotGeometry(1.55, 0.46, 260, 40, 2, 3), kaca);
+      const simpul = new THREE.Mesh(new THREE.TorusKnotGeometry(1.55, 0.46, 160, 24, 2, 3), kaca);
       induk.add(simpul);
 
       // Dua bentuk kecil sebagai pengiring agar komposisi tidak terlalu simetris.
       const logam = new THREE.MeshStandardMaterial({
-        color: "#0f766e", metalness: 1, roughness: 0.22,
+        color: "#6a48e6", metalness: 1, roughness: 0.22,
       });
       const bola = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 1), logam);
       bola.position.set(2.9, 1.35, -1.1);
@@ -152,7 +152,7 @@ export default function Adegan3D() {
 
       const cincin = new THREE.Mesh(
         new THREE.TorusGeometry(0.62, 0.055, 24, 96),
-        new THREE.MeshStandardMaterial({ color: "#f5d7a1", metalness: 1, roughness: 0.3 }),
+        new THREE.MeshStandardMaterial({ color: "#c4b0ff", metalness: 1, roughness: 0.3 }),
       );
       cincin.position.set(-2.95, -1.45, -0.6);
       cincin.rotation.set(0.9, 0.4, 0);
@@ -247,7 +247,7 @@ export default function Adegan3D() {
       aria-hidden="true"
       data-aktif={aktif ? "1" : "0"}
       style={{
-        opacity: aktif ? 0.5 : 0,
+        opacity: aktif ? 0.85 : 0,
         transition: "opacity 1200ms cubic-bezier(.16,1,.3,1)",
         maskImage: "radial-gradient(120% 100% at 78% 50%, #000 35%, transparent 78%)",
         WebkitMaskImage: "radial-gradient(120% 100% at 78% 50%, #000 35%, transparent 78%)",

@@ -195,6 +195,27 @@ async function callOpenAICompatible(sys: string, user: string): Promise<string> 
   return j.choices?.[0]?.message?.content ?? "";
 }
 
+export type MediaPengguna = { logo?: string; hero?: string; galeri?: string[] };
+
+/** Hanya berkas unggahan sistem sendiri, atau gambar contoh bawaan, yang diterima. */
+const asetSah = (u?: string) =>
+  typeof u === "string" && (u.startsWith("/api/media/") || u.startsWith("/contoh/")) ? u : undefined;
+
+/**
+ * Data milik pengguna — logo, foto, dan alamat usaha — TIDAK berasal dari
+ * model. Nilainya disuntikkan di sini, setelah validasi, sehingga model tidak
+ * pernah dapat mengarang alamat atau menyisipkan tautan gambar.
+ */
+function suntikDataPengguna(doc: SiteDoc, brief: Brief, media?: MediaPengguna) {
+  doc.media = {
+    logo: asetSah(media?.logo),
+    hero: asetSah(media?.hero),
+    galeri: (media?.galeri ?? []).map(asetSah).filter((u): u is string => !!u).slice(0, 12),
+  };
+  const alamat = (brief.alamat ?? "").trim();
+  doc.kontak = { ...doc.kontak, alamat: alamat || undefined };
+}
+
 /**
  * Menjalankan seluruh pipeline generasi.
  * @param simulasiCacat memaksa percobaan pertama gagal validasi (untuk demo/pengujian).
@@ -202,7 +223,7 @@ async function callOpenAICompatible(sys: string, user: string): Promise<string> 
 export async function generateSite(
   brief: Brief,
   simulasiCacat = false,
-  media?: { hero?: string; galeri?: string[] },
+  media?: MediaPengguna,
 ): Promise<HasilGenerasi> {
   const t0 = Date.now();
   const log: LangkahLog[] = [];
@@ -249,9 +270,9 @@ export async function generateSite(
       catat("4/6", "Valid — seluruh atribut sesuai skema", "ok");
       // Aset gambar TIDAK berasal dari model. Nilainya disuntikkan di sini,
       // setelah validasi, dari berkas yang diunggah pengguna.
-      hasil.data.media = { hero: media?.hero, galeri: media?.galeri ?? [] };
-      if (media?.hero || (media?.galeri?.length ?? 0) > 0)
-        catat("5/6", `Aset gambar pengguna disuntikkan (hero: ${media?.hero ? "ada" : "-"}, galeri: ${media?.galeri?.length ?? 0} foto)`, "ok");
+      suntikDataPengguna(hasil.data, brief, media);
+      if (media?.logo || media?.hero || (media?.galeri?.length ?? 0) > 0 || brief.alamat?.trim())
+        catat("5/6", `Data pengguna disuntikkan (logo: ${media?.logo ? "ada" : "-"}, hero: ${media?.hero ? "ada" : "-"}, galeri: ${media?.galeri?.length ?? 0} foto, alamat: ${brief.alamat?.trim() ? "ada" : "-"})`, "ok");
       catat("5/6", `${hasil.data.sections.length} bagian dipetakan ke pustaka komponen`, "ok");
       catat("6/6", "Dokumen siap dirender", "ok");
       return {
@@ -284,7 +305,7 @@ export async function generateSite(
     catat("!", `Penyedia "${label}" tidak dapat dipakai. Beralih ke mode simulasi agar proses tetap selesai.`, "warn");
     const cadangan = SiteDocSchema.safeParse(generateMock(brief, false));
     if (cadangan.success) {
-      cadangan.data.media = { hero: media?.hero, galeri: media?.galeri ?? [] };
+      suntikDataPengguna(cadangan.data, brief, media);
       catat("4/6", "Valid — dihasilkan oleh generator simulasi, bukan model sungguhan", "warn");
       catat("6/6", "Dokumen siap dirender", "ok");
       return {

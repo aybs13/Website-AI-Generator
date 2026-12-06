@@ -24,6 +24,7 @@ export default function SiteRenderer({ doc }: { doc: SiteDoc }) {
   const wa = waLink(doc.kontak.whatsapp, nama);
   const isi = doc.sections.filter((s) => s.type !== "footer");
   const kaki = doc.sections.filter((s) => s.type === "footer");
+  const media = doc.media ?? { galeri: [] as string[] };
 
   return (
     <div style={themeVars(t)} className="site-root" data-tema={t.id} data-hero={t.hero}>
@@ -31,7 +32,7 @@ export default function SiteRenderer({ doc }: { doc: SiteDoc }) {
 
       <header className="s-nav">
         <span className="s-merek">
-          <span className="s-lambang" aria-hidden="true">{inisial(nama)}</span>
+          <Lambang nama={nama} logo={doc.media?.logo} />
           <span className="s-merek-teks">{nama}</span>
         </span>
         <nav>
@@ -47,10 +48,29 @@ export default function SiteRenderer({ doc }: { doc: SiteDoc }) {
 
       {kaki.map((s, i) => <Bagian key={"f" + i} s={s} doc={doc} t={t} wa={wa} nama={nama} />)}
 
-      <Reveal />
+      {/* Kunci berubah setiap tema, susunan, atau gambar berubah, sehingga Reveal
+          dipasang ulang dan memindai elemen baru. Tanpa ini, elemen yang muncul
+          setelah ganti tema di pratinjau tetap tersembunyi (opacity 0). */}
+      <Reveal key={`${t.id}:${doc.sections.map((x) => x.type).join(",")}:${doc.produk.length}:${media.logo ?? ""}:${media.hero ?? ""}:${media.galeri?.length ?? 0}`} />
     </div>
   );
 }
+
+/**
+ * Lambang usaha di navigasi dan kaki halaman. Bila pengguna mengunggah logo,
+ * logo itulah yang tampil; bila tidak, dipakai dua huruf awal nama usaha.
+ */
+function Lambang({ nama, logo, kaki }: { nama: string; logo?: string; kaki?: boolean }) {
+  if (logo) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={logo} alt={`Logo ${nama}`} className={`s-logo${kaki ? " s-logo-kaki" : ""}`} />;
+  }
+  return <span className={`s-lambang${kaki ? " s-lambang-kaki" : ""}`} aria-hidden="true">{inisial(nama)}</span>;
+}
+
+/** Tautan Google Maps dari alamat teks — tanpa API key dan tanpa skrip pihak ketiga. */
+const petaLink = (alamat: string) =>
+  "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(alamat);
 
 /** Dua huruf awal dari nama usaha, dipakai sebagai lambang di navigasi. */
 function inisial(nama: string): string {
@@ -260,6 +280,22 @@ function Bagian({ s, doc, t, wa, nama }: Props) {
               </svg>
               {s.props.cta}
             </a>
+            {doc.kontak.alamat && (
+              <div className="s-lokasi">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                     strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z" />
+                  <circle cx="12" cy="9.5" r="2.5" />
+                </svg>
+                <div className="s-lokasi-teks">
+                  <span className="s-lokasi-label">Lokasi usaha</span>
+                  <address>{doc.kontak.alamat}</address>
+                </div>
+                <a href={petaLink(doc.kontak.alamat)} target="_blank" rel="noopener" className="s-btn s-btn-peta">
+                  Buka di Google Maps<Panah />
+                </a>
+              </div>
+            )}
           </div>
         </section>
       );
@@ -268,7 +304,7 @@ function Bagian({ s, doc, t, wa, nama }: Props) {
     case "footer":
       return (
         <footer className="s-footer">
-          <span className="s-lambang s-lambang-kaki" aria-hidden="true">{inisial(nama)}</span>
+          <Lambang nama={nama} logo={doc.media?.logo} kaki />
           <span>{s.props.teks}</span>
         </footer>
       );
@@ -293,6 +329,7 @@ const CSS = `
 .site-root *{box-sizing:border-box}
 .site-root img{display:block;max-width:100%}
 .site-root h1,.site-root h2,.site-root h3{
+  color:inherit;
   font-family:var(--f-head); font-weight:600; margin:0;
   letter-spacing:-.028em; line-height:1.08;
 }
@@ -696,4 +733,27 @@ const CSS = `
   border-top:1px solid var(--line); background:var(--surface);
 }
 .s-lambang-kaki{width:30px; height:30px; font-size:11.5px}
+
+/* logo unggahan pengguna */
+.s-logo{flex:0 0 auto; height:36px; width:auto; max-width:120px; object-fit:contain}
+.s-logo-kaki{height:30px; max-width:96px}
+
+/* ---------- lokasi usaha ---------- */
+.s-lokasi{
+  display:flex; align-items:center; gap:16px; flex-wrap:wrap; justify-content:center;
+  max-width:640px; margin:34px auto 0; padding:18px 22px; text-align:left;
+  background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+}
+.s-lokasi > svg{flex:0 0 auto; color:var(--accent)}
+.s-lokasi-teks{flex:1 1 220px; min-width:0}
+.s-lokasi-label{
+  display:block; font-size:11.5px; font-weight:600; letter-spacing:.14em;
+  text-transform:uppercase; color:var(--accent); margin-bottom:2px;
+}
+.s-lokasi address{font-style:normal; color:var(--ink); line-height:1.5}
+.s-btn-peta{
+  padding:11px 20px; font-size:14px;
+  background:transparent; color:var(--ink); border:1px solid var(--line);
+}
+.s-btn-peta:hover{border-color:var(--accent); color:var(--accent)}
 `;

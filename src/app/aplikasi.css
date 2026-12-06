@@ -1,33 +1,57 @@
 /* ==========================================================================
-   HALAMAN APLIKASI (wizard & dasbor) — nuansa gelap yang sama dengan
-   halaman muka, sehingga seluruh produk terasa satu kesatuan.
-   Panggung pratinjau sengaja dibiarkan terang, karena di situlah website
-   hasil ditampilkan dan warnanya tidak boleh terpengaruh.
+   HALAMAN APLIKASI (wizard & dasbor) — nuansa terang putih-ungu yang sama
+   dengan halaman muka, sehingga seluruh produk terasa satu kesatuan.
+   Panggung pratinjau tetap netral, karena di situlah website hasil
+   ditampilkan dan warnanya tidak boleh terpengaruh.
    ========================================================================== */
 
 body:has(.app), body:has(.mkt){
-  background:#07090c;
-  color:#e6ecea;
+  background:#ffffff;
+  color:#1d1733;
 }
-body:has(.app){
-  background-image:
-    radial-gradient(56% 40% at 12% -6%, rgba(15,118,110,.20), transparent 62%),
-    radial-gradient(48% 36% at 92% 2%, rgba(30,58,138,.20), transparent 62%);
-  background-attachment:fixed;
+/* Latar gradasi dipasang pada lapisan tetap tersendiri, bukan
+   background-attachment:fixed — yang terakhir memaksa peramban menggambar
+   ulang seluruh latar di setiap gulir dan menyebabkan frame drop. */
+body:has(.app)::before{
+  content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:
+    radial-gradient(56% 40% at 8% -6%, rgba(196,176,255,.45), transparent 62%),
+    radial-gradient(48% 36% at 96% 0%, rgba(226,214,255,.7), transparent 62%),
+    linear-gradient(180deg, #ffffff 0%, #f8f5ff 60%, #f1ebff 100%);
+  transform:translateZ(0);
 }
 
 /* kartu kaca yang dipakai kartu formulir, panggung pratinjau, dan panel kanan */
 .kaca{
-  border:1px solid rgba(255,255,255,.10);
-  background:linear-gradient(160deg, rgba(255,255,255,.055), rgba(255,255,255,.018));
-  backdrop-filter:blur(14px);
-  box-shadow:0 1px 0 rgba(255,255,255,.05) inset, 0 24px 60px -34px rgba(0,0,0,.9);
+  border:1px solid rgba(255,255,255,.95);
+  background:linear-gradient(160deg, #ffffff, #faf8ff);
+  box-shadow:0 1px 0 #fff inset, 0 1px 2px rgba(58,32,140,.05), 0 26px 60px -32px rgba(76,46,170,.38);
 }
 
-.app h1,.app h2,.app h3{color:#f2f6f5}
-.app select option{background:#0c1014; color:#e6ecea}
-.app ::placeholder{color:#64748b}
+/* kartu yang miring mengikuti kursor (dipakai di dasbor) */
+.kartu-3d{
+  --rx:0deg; --ry:0deg; --gx:50%; --gy:0%;
+  transform:perspective(1000px) rotateX(var(--rx)) rotateY(var(--ry));
+  transition:transform .7s cubic-bezier(.16,1,.3,1), box-shadow .7s cubic-bezier(.16,1,.3,1);
+  transform-style:preserve-3d;
+}
+.kartu-3d.aktif{transition:transform .12s linear, box-shadow .5s cubic-bezier(.16,1,.3,1)}
+.kartu-3d .kilau{
+  background:radial-gradient(360px circle at var(--gx) var(--gy), rgba(155,123,255,.18), transparent 62%);
+}
 
-/* batang gulir gelap pada panel */
-.app .gulir::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16)}
-.app .gulir::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.26)}
+/* Judul antarmuka aplikasi. Pratinjau website hasil (.site-root) dikecualikan
+   agar warnanya tetap mengikuti tema website itu sendiri. */
+.app :is(h1,h2,h3):not(.site-root *){color:#1d1733}
+.app select option{background:#fff; color:#1d1733}
+.app ::placeholder{color:#9a93b5}
+.app ::selection{background:#6a48e6; color:#fff}
+.app :focus-visible{outline-color:#6a48e6}
+
+/* batang gulir lembut pada panel */
+.app .gulir::-webkit-scrollbar-thumb{background:#ddd2ff}
+.app .gulir::-webkit-scrollbar-thumb:hover{background:#c9b8ff}
+
+@media (prefers-reduced-motion: reduce){
+  .kartu-3d{transform:none !important}
+}

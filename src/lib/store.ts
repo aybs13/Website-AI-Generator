@@ -121,16 +121,22 @@ export function gantiTema(subdomain: string, preset: ThemeId): SiteRecord | null
 /** Menyuntikkan aset gambar milik pengguna ke dalam dokumen aktif. */
 export function simpanMedia(
   subdomain: string,
-  media: { hero?: string; galeri?: string[] },
+  media: { logo?: string; hero?: string; galeri?: string[] },
   produkGambar?: Record<number, string>,
 ): SiteRecord | null {
   const db = baca();
   const rec = db[subdomain];
   if (!rec) return null;
   const doc = JSON.parse(JSON.stringify(rec.versions[0].doc)) as SiteDoc;
+  // Hanya berkas hasil unggahan sistem ("/api/media/..."), gambar contoh bawaan
+  // ("/contoh/..."), atau string kosong (menghapus) yang diterima dari klien.
+  const sah = (u?: string) =>
+    u === "" || (typeof u === "string" && (u.startsWith("/api/media/") || u.startsWith("/contoh/"))) ? u : undefined;
+  const logo = sah(media.logo), hero = sah(media.hero);
   doc.media = {
-    hero: media.hero !== undefined ? media.hero : doc.media?.hero,
-    galeri: media.galeri ?? doc.media?.galeri ?? [],
+    logo: logo !== undefined ? (logo || undefined) : doc.media?.logo,
+    hero: hero !== undefined ? (hero || undefined) : doc.media?.hero,
+    galeri: media.galeri ? media.galeri.filter((u) => sah(u)).slice(0, 12) : doc.media?.galeri ?? [],
   };
   if (produkGambar) {
     doc.produk = doc.produk.map((p, i) =>

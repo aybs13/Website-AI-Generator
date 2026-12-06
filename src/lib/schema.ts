@@ -97,12 +97,18 @@ export const SiteDocSchema = z.object({
   })).max(12),
   kontak: z.object({
     whatsapp: z.string().regex(/^\d{9,15}$/, "format nomor WhatsApp tidak valid"),
+    /**
+     * Alamat usaha. TIDAK dibangkitkan oleh model — diisi pengguna pada
+     * formulir dan disuntikkan sistem setelah validasi, sama seperti media.
+     */
+    alamat: z.string().max(200).optional(),
   }),
   /**
    * Aset gambar milik pengguna. TIDAK dibangkitkan oleh model — nilainya
    * disuntikkan sistem setelah validasi, dari berkas yang diunggah pengguna.
    */
   media: z.object({
+    logo: z.string().optional(),
     hero: z.string().optional(),
     galeri: z.array(z.string()).max(12).default([]),
   }).default({ galeri: [] }),
@@ -118,6 +124,7 @@ export const BriefSchema = z.object({
   produk: z.string().min(2, "Isi minimal satu produk"),
   keunggulan: z.string().max(400).optional().default(""),
   wilayah: z.string().max(80).optional().default(""),
+  alamat: z.string().max(200).optional().default(""),
   whatsapp: z.string().min(9, "Nomor WhatsApp minimal 9 angka"),
 });
 export type Brief = z.infer<typeof BriefSchema>;
