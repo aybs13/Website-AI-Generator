@@ -3,6 +3,8 @@ import Link from "next/link";
 // Next.js memuat berkas ini hanya pada rute ini.
 import "./beranda.css";
 import GerakBeranda from "@/components/GerakBeranda";
+import TemaCincin from "@/components/TemaCincin";
+import TombolMode from "@/components/TombolMode";
 import { THEMES, THEME_IDS } from "@/lib/themes";
 
 
@@ -50,6 +52,7 @@ export default function Beranda() {
             <a href="#alur">Alur</a>
             <Link href="/dashboard">Dasbor</Link>
           </div>
+          <TombolMode />
           <Link href="/buat" className="mkt-nav-cta">Mulai</Link>
         </nav>
       </header>
@@ -135,20 +138,27 @@ export default function Beranda() {
               <span className="mkt-peramban-url">localhost:3000/s/kopilentera</span>
             </div>
             <div className="mkt-maket">
-              <div className="mkt-maket-nav"><b>Kopi Lentera</b><span /><span /><span /></div>
+              <div className="mkt-maket-nav" data-lapis="1">
+                <i className="mkt-lapis-bingkai" aria-hidden="true"><b>header</b></i>
+                <b>Kopi Lentera</b><span /><span /><span />
+              </div>
               <div className="mkt-maket-hero">
-                <div>
+                <div data-lapis="3">
+                  <i className="mkt-lapis-bingkai" aria-hidden="true"><b>konten AI</b></i>
                   <small>Kopi Toraja di Makassar</small>
                   <strong>Gelas kopi, ruang tenang.</strong>
                   <p>Biji kopi pilihan dari petani Toraja, digiling setiap pagi.</p>
                   <span className="mkt-maket-tombol">Pesan via WhatsApp</span>
                 </div>
-                <div className="mkt-maket-foto" />
+                <div className="mkt-maket-foto" data-lapis="4"><i className="mkt-lapis-bingkai" aria-hidden="true"><b>gambar</b></i></div>
               </div>
               <div className="mkt-maket-produk">
                 {[["Kopi Susu Gula Aren", "Rp18.000"], ["Americano", "Rp15.000"], ["Roti Bakar Cokelat", "Rp20.000"], ["Kopi Tubruk", "Rp12.000"]]
-                  .map(([n, h]) => (
-                    <div key={n}><span /><b>{n}</b><em>{h}</em></div>
+                  .map(([n, h], i) => (
+                    <div key={n} data-lapis={String(2 + (i % 2) * 2)}>
+                      <i className="mkt-lapis-bingkai" aria-hidden="true">{i === 0 && <b>katalog</b>}</i>
+                      <span /><b>{n}</b><em>{h}</em>
+                    </div>
                   ))}
               </div>
             </div>
@@ -195,6 +205,19 @@ export default function Beranda() {
           ))}
         </div>
       </div>
+
+      {/* =================== CINCIN 3D SEPULUH TEMA =================== */}
+      <section className="mkt-sec mkt-sec-tema" id="tema">
+        <header className="mkt-kepala mkt-kepala-tengah mkt-rv">
+          <p className="mkt-mata">Sepuluh tema</p>
+          <h2>Satu konten,<br /><em>sepuluh wajah berbeda.</em></h2>
+          <p className="mkt-kepala-lead">
+            Setiap kartu di bawah memakai warna, huruf, dan sudut dari tema aslinya.
+            Ganti tema kapan saja tanpa membangkitkan ulang konten.
+          </p>
+        </header>
+        <TemaCincin />
+      </section>
 
       {/* ============================ BENTO ============================ */}
       <section className="mkt-sec" id="cara-kerja">

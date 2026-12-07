@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./gelap.css";
+import TombolMode from "@/components/TombolMode";
 
 // Berkas font disertakan di dalam proyek (lihat src/lib/fonts.ts).
 // Varian "variable" mencakup seluruh ketebalan dalam satu berkas.
@@ -19,12 +21,21 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id">
+    <html lang="id" suppressHydrationWarning>
+      <head>
+        {/* Memasang mode gelap/terang sebelum halaman tampil (tanpa kilatan putih). */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{var m=localStorage.getItem("mode");if(m!=="gelap"&&m!=="terang")m=matchMedia("(prefers-color-scheme: dark)").matches?"gelap":"terang";document.documentElement.dataset.mode=m}catch(e){}`,
+          }}
+        />
+      </head>
       <body>
         <noscript>
           <style>{`.s-rv{opacity:1 !important;transform:none !important}`}</style>
         </noscript>
         {children}
+        <TombolMode mengambang />
       </body>
     </html>
   );

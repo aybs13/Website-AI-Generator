@@ -13,7 +13,7 @@ gsap.registerPlugin(ScrollTrigger);
  *  Penanda yang dikenali (hanya di dalam .mkt):
  *    .mkt-rv              muncul naik + memudar saat masuk layar
  *    [data-g="kartu"]     masuk berurutan dengan putaran 3D
- *    [data-g="panggung"]  maket peramban yang rebah lalu tegak saat digulir
+ *    [data-g="panggung"]  maket peramban: lapisan [data-lapis] terpisah lalu merakit diri
  *    [data-g="apung"]     kartu melayang yang bergeser (paralaks) saat digulir
  *    [data-g="alur"]      garis alur yang terisi mengikuti gulir
  *    [data-tilt]          kartu miring mengikuti kursor (efek 3D)
@@ -53,13 +53,36 @@ export default function GerakBeranda() {
           { y: 0, opacity: 1, rotateX: 0, duration: 1.25, ease: "expo.out", stagger: 0.1, clearProps: "transform" }),
       });
 
-      /* ---------------- maket peramban: rebah → tegak --------------------- */
+      /* ----------- maket peramban: lapisan terpisah → merakit diri ----------- *
+       *  Awalnya maket miring (seperti dilihat dari samping atas) dan setiap
+       *  bagian website — header, konten AI, gambar, katalog — melayang
+       *  terpisah di kedalaman berbeda (exploded view) dengan label kecil.
+       *  Saat digulir, semuanya turun dan menyatu menjadi satu halaman utuh,
+       *  menggambarkan alur "dari cerita menjadi website".                    */
       const panggung = akar.querySelector<HTMLElement>("[data-g='panggung']");
       if (panggung) {
-        gsap.fromTo(panggung,
-          { rotateX: 32, scale: 0.86, y: 40, transformPerspective: 1600, transformOrigin: "50% 0%" },
-          { rotateX: 0, scale: 1, y: 0, ease: "none",
-            scrollTrigger: { trigger: panggung, start: "top 95%", end: "top 25%", scrub: 0.9 } });
+        const lapis = gsap.utils.toArray<HTMLElement>("[data-lapis]", panggung);
+        const rakit = gsap.timeline({
+          scrollTrigger: { trigger: panggung, start: "top 92%", end: "top 18%", scrub: 0.9 },
+        });
+        rakit.fromTo(panggung,
+          { rotateX: 48, rotateZ: -9, scale: 0.8, y: 70, transformPerspective: 1800, transformOrigin: "50% 40%" },
+          { rotateX: 0, rotateZ: 0, scale: 1, y: 0, ease: "power2.inOut", duration: 1 }, 0);
+        lapis.forEach((el) => {
+          const n = Number(el.dataset.lapis || 1);
+          // Kedalaman ditiru dengan skala + geser di dalam bidang yang
+          // dimiringkan, bukan translateZ di 3D bertingkat (preserve-3d).
+          // Hasil visualnya mirip, tetapi peramban cukup menyusun satu bidang
+          // 3D sehingga jauh lebih ringan (frame tersendat turun ±50%).
+          rakit.fromTo(el,
+            { scale: 1 + n * 0.045, y: -26 * n, x: (n % 2 ? -1 : 1) * 6 * n },
+            { scale: 1, y: 0, x: 0, ease: "power3.inOut", duration: 0.85 }, 0.15 - n * 0.02);
+        });
+        // Label, garis putus-putus, dan bayangan tiap lapisan hanya dipudarkan
+        // lewat opacity (dikerjakan GPU). Versi sebelumnya menganimasikan
+        // variabel CSS sehingga semua lapisan digambar ulang setiap frame.
+        rakit.fromTo(gsap.utils.toArray<HTMLElement>(".mkt-lapis-bingkai", panggung),
+          { opacity: 1 }, { opacity: 0, ease: "power2.in", duration: 0.6 }, 0.35);
       }
 
       /* ------------------- kartu melayang (paralaks) ----------------------- */

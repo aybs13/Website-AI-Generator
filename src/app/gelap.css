@@ -1,0 +1,139 @@
+/* ==========================================================================
+   MODE GELAP
+   --------------------------------------------------------------------------
+   Aktif bila <html data-mode="gelap"> (dipasang oleh skrip di layout.tsx dan
+   tombol TombolMode). Hanya berlaku untuk halaman muka (.mkt) serta wizard &
+   dasbor (.app). Website hasil generate dan pratinjaunya (.site-root) sengaja
+   tidak tersentuh, karena warnanya harus mengikuti tema website itu sendiri.
+   Maket "Kopi Lentera" dan kartu tema juga tetap terang: keduanya contoh
+   website, bukan bagian antarmuka.
+   ========================================================================== */
+
+/* ---------------- tombol mode ---------------- */
+.tombol-mode{
+  display:inline-grid; place-items:center; flex-shrink:0;
+  width:38px; height:38px; border-radius:999px; cursor:pointer;
+  color:#6a48e6; background:rgba(106,72,230,.08);
+  border:1px solid rgba(106,72,230,.2);
+  transition:background .25s, color .25s, transform .25s;
+}
+.tombol-mode:hover{background:rgba(106,72,230,.16); transform:rotate(-12deg)}
+.tombol-mode .ikon-matahari{display:none}
+html[data-mode="gelap"] .tombol-mode .ikon-bulan{display:none}
+html[data-mode="gelap"] .tombol-mode .ikon-matahari{display:block}
+html[data-mode="gelap"] .tombol-mode{color:#fcd34d; background:rgba(252,211,77,.1); border-color:rgba(252,211,77,.25)}
+.tombol-mode-apung{
+  position:fixed; top:16px; right:16px; z-index:60;
+  background:rgba(255,255,255,.9); box-shadow:0 10px 24px -14px rgba(76,46,170,.6);
+}
+html[data-mode="gelap"] .tombol-mode-apung{background:rgba(23,18,46,.92)}
+
+/* transisi warna singkat saat berganti mode (hanya ketika tombol ditekan) */
+html.ganti-mode .mkt, html.ganti-mode .mkt *,
+html.ganti-mode .app, html.ganti-mode .app *{
+  transition:background-color .35s, border-color .35s, color .35s !important;
+}
+
+/* =========================== HALAMAN MUKA =========================== */
+html[data-mode="gelap"] .mkt{
+  color-scheme:dark;
+  --tinta:#efeaff;
+  --redup:#a9a1c9;
+  --garis:rgba(167,139,250,.18);
+  --ungu:#8b6cff;
+  --ungu-2:#b39dff;
+  --ungu-3:#6d55c9;
+  --lav-1:#130f27;
+  --lav-2:#1a1436;
+  --lav-3:#2d2459;
+  --bayang:0 1px 2px rgba(0,0,0,.3), 0 26px 60px -30px rgba(0,0,0,.75);
+  background:linear-gradient(180deg,#0c0a1a 0%, #120e26 30%, #0c0a1a 55%, #120e26 80%, #1a1338 100%);
+}
+html[data-mode="gelap"] .mkt-nav{
+  background:rgba(20,16,40,.88); border-color:rgba(255,255,255,.07);
+  box-shadow:0 1px 0 rgba(255,255,255,.05) inset, 0 12px 34px -16px rgba(0,0,0,.8);
+}
+html[data-mode="gelap"] .mkt-nav-tautan a:hover{background:rgba(139,108,255,.14)}
+html[data-mode="gelap"] .mkt-noda{opacity:.16}
+html[data-mode="gelap"] .mkt-bercak-wadah{opacity:.6}
+/* bercak SVG diwarnai ulang menjadi ungu gelap (bukan sekadar dipudarkan,
+   yang membuatnya tampak abu-abu) */
+html[data-mode="gelap"] .mkt-bercak stop:first-child{stop-color:#33267a}
+html[data-mode="gelap"] .mkt-bercak stop:last-child{stop-color:#1e1748}
+html[data-mode="gelap"] .mkt-bercak path:not([fill^="url"]){fill:#2b2166}
+html[data-mode="gelap"] .mkt-kisi{opacity:.55}
+html[data-mode="gelap"] .mkt-hero::after{
+  background:radial-gradient(52% 42% at 50% 46%, rgba(12,10,26,.75), rgba(12,10,26,.35) 55%, transparent 78%);
+}
+html[data-mode="gelap"] :is(.mkt-lencana,.mkt-mata,.mkt-tombol-hantu,.mkt-tiruan span,.tc-info){
+  background:rgba(28,22,56,.85);
+}
+html[data-mode="gelap"] .mkt-tombol-hantu:hover{background:#241c48}
+html[data-mode="gelap"] .mkt-angka dt{background:linear-gradient(180deg,#f3efff,#9d8ce6); -webkit-background-clip:text; background-clip:text}
+html[data-mode="gelap"] .mkt-peramban{
+  border-color:rgba(255,255,255,.08);
+  box-shadow:0 2px 4px rgba(0,0,0,.3), 0 40px 80px -40px rgba(0,0,0,.9), 0 0 0 8px rgba(255,255,255,.04);
+}
+html[data-mode="gelap"] .mkt-apung-kartu{
+  background:rgba(24,19,48,.96); border-color:rgba(255,255,255,.08);
+  box-shadow:0 26px 50px -22px rgba(0,0,0,.85);
+}
+html[data-mode="gelap"] .mkt-ok{color:#4ade80}
+html[data-mode="gelap"] .mkt-pita{background:rgba(20,16,40,.6)}
+html[data-mode="gelap"] .mkt-kotak{
+  border-color:rgba(255,255,255,.07);
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(139,108,255,.16), transparent 60%),
+    linear-gradient(160deg,#181331,#120e26);
+  box-shadow:0 1px 0 rgba(255,255,255,.04) inset, 0 30px 60px -34px rgba(0,0,0,.85);
+}
+html[data-mode="gelap"] .mkt-kotak.aktif{box-shadow:0 44px 80px -34px rgba(0,0,0,.9)}
+html[data-mode="gelap"] .mkt-swatch i{border-color:#1b1538}
+html[data-mode="gelap"] .mkt-tanda span{color:#86efac; background:rgba(34,197,94,.1); border-color:rgba(74,222,128,.25)}
+html[data-mode="gelap"] .mkt-langkah-no{background:#171230; border-color:var(--lav-3)}
+html[data-mode="gelap"] .mkt-langkah-kartu{background:rgba(24,19,48,.7); border-color:rgba(255,255,255,.06); box-shadow:0 18px 40px -28px rgba(0,0,0,.8)}
+html[data-mode="gelap"] .mkt-langkah.nyala .mkt-langkah-kartu{background:#1c1640; box-shadow:0 26px 50px -28px rgba(0,0,0,.9)}
+html[data-mode="gelap"] .mkt-tutup-panel{
+  background:
+    radial-gradient(70% 90% at 50% 0%, rgba(139,108,255,.28) 0%, transparent 70%),
+    linear-gradient(160deg,#171230 0%, #1d1640 50%, #2a1f5c 100%);
+  border-color:rgba(255,255,255,.07);
+  box-shadow:0 50px 100px -44px rgba(0,0,0,.9);
+}
+html[data-mode="gelap"] .mkt-cincin{border-color:rgba(167,139,250,.18)}
+html[data-mode="gelap"] .tc-kartu{box-shadow:0 30px 50px -26px rgba(0,0,0,.9)}
+html[data-mode="gelap"] .tc-lantai{background:radial-gradient(50% 50% at 50% 50%, rgba(139,108,255,.3), transparent 70%)}
+
+/* ======================= WIZARD & DASBOR (.app) ======================= */
+html[data-mode="gelap"] body:has(.app){background:#0c0a1a; color:#efeaff}
+html[data-mode="gelap"] body:has(.app)::before{
+  background:
+    radial-gradient(56% 40% at 8% -6%, rgba(139,108,255,.22), transparent 62%),
+    radial-gradient(48% 36% at 96% 0%, rgba(109,85,201,.2), transparent 62%),
+    linear-gradient(180deg,#0c0a1a 0%, #110d24 60%, #17113a 100%);
+}
+html[data-mode="gelap"] .app{color-scheme:dark}
+html[data-mode="gelap"] .app .kaca:not(.site-root *){
+  border-color:rgba(255,255,255,.07);
+  background:linear-gradient(160deg,#18132f,#130f28);
+  box-shadow:0 1px 0 rgba(255,255,255,.04) inset, 0 26px 60px -32px rgba(0,0,0,.85);
+}
+html[data-mode="gelap"] .app :is(h1,h2,h3):not(.site-root *){color:#efeaff}
+html[data-mode="gelap"] .app select option{background:#18132f; color:#efeaff}
+html[data-mode="gelap"] .app ::placeholder{color:#756d97}
+html[data-mode="gelap"] .app .gulir::-webkit-scrollbar-thumb{background:#3a2f70}
+
+/* kelas Tailwind yang dipakai antarmuka — website hasil (.site-root) dikecualikan */
+html[data-mode="gelap"] .app .bg-white:not(.site-root *){background-color:#18132f}
+html[data-mode="gelap"] .app :is(.bg-white\/70,.bg-white\/60):not(.site-root *){background-color:rgba(24,19,47,.72)}
+html[data-mode="gelap"] .app :is(.bg-violet-50,.bg-violet-50\/70):not(.site-root *){background-color:rgba(139,108,255,.12)}
+html[data-mode="gelap"] .app :is(.text-slate-900,.text-slate-800):not(.site-root *){color:#efeaff}
+html[data-mode="gelap"] .app .text-slate-500:not(.site-root *){color:#a9a1c9}
+html[data-mode="gelap"] .app .text-slate-400:not(.site-root *){color:#857ca8}
+html[data-mode="gelap"] .app :is(.text-violet-600,.text-violet-700):not(.site-root *){color:#b39dff}
+html[data-mode="gelap"] .app :is(.border-violet-200,.border-violet-200\/70,.border-violet-200\/80,.border-violet-300):not(.site-root *){border-color:rgba(167,139,250,.22)}
+html[data-mode="gelap"] .app .ring-violet-200:not(.site-root *){--tw-ring-color:rgba(167,139,250,.25)}
+html[data-mode="gelap"] .app .text-red-700:not(.site-root *){color:#fca5a5}
+html[data-mode="gelap"] .app :is(.text-amber-900,.text-amber-700):not(.site-root *){color:#fcd34d}
+html[data-mode="gelap"] .app .text-emerald-900:not(.site-root *){color:#6ee7b7}
+html[data-mode="gelap"] .app :is(input,textarea,select):not(.site-root *){color:#efeaff}
