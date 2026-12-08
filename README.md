@@ -1,3 +1,35 @@
+# AI Website Generator for SMEs (UMKM)
+
+Turns a short business form into a ready-to-use **company profile and product catalog website** for Indonesian small businesses (UMKM). An LLM fills a strict, schema-validated content structure, and the app renders it with a library of tested components and design themes.
+
+> Final-year project (Tugas Akhir), S1 Informatics, Universitas Kristen Indonesia Toraja. Full documentation in Bahasa Indonesia is below.
+
+## Highlights
+
+- **Schema-constrained output.** The model never writes HTML or JSX. It only fills a closed JSON structure that is validated with **Zod**, with automatic retry on invalid output. This keeps the output predictable and closes the door on injected scripts.
+- **Multiple LLM providers:** OpenAI, Anthropic, any OpenAI-compatible gateway, plus an offline **mock mode** that needs no API key. When a provider fails (quota, no balance, offline), the app falls back to mock mode and labels the result clearly.
+- **Ten design themes,** image upload, and live preview of each generated site at `/s/<subdomain>`
+- **Security basics:** HMAC-signed `httpOnly` session cookies, sliding-window rate limiting on the generation endpoint
+- Draft → published workflow, user dashboard, light and dark mode, GSAP and Three.js animations on the landing page
+- Production database design ready in Prisma (PostgreSQL); the default runtime uses JSON file storage so it runs anywhere without setup
+
+## Tech stack
+
+Next.js 14 (App Router) · React 18 · TypeScript · Tailwind CSS · Zod · Prisma schema (PostgreSQL) · GSAP · Three.js
+
+## Quick start
+
+```bash
+git clone https://github.com/aybs13/Website-AI-Generator.git
+cd Website-AI-Generator
+npm install
+npm run dev   # http://localhost:3000 — runs in mock mode by default
+```
+
+Fastest demo: **Mulai Buat Website** → **Isi contoh data** → **Buatkan Website Saya** → **Tayangkan**.
+
+---
+
 # Website Generator UMKM Berbasis AI
 
 Aplikasi Tugas Akhir — **Ayub Rantesalu (NIM 220611226)**
