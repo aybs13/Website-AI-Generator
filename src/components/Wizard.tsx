@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import SiteRenderer from "./SiteRenderer";
+import EditKonten from "./EditKonten";
 import type { SiteDoc, Brief, Kategori } from "@/lib/schema";
 import type { LangkahLog } from "@/lib/generator";
 import { THEMES, THEME_IDS, type ThemeId } from "@/lib/themes";
@@ -59,11 +60,13 @@ export default function Wizard() {
   const [unggahSibuk, setUnggahSibuk] = useState(false);
   const [log, setLog] = useState<LangkahLog[]>([]);
   const [doc, setDoc] = useState<SiteDoc | null>(null);
+  // Versi terakhir yang tersimpan di server; `doc` bisa berisi ketikan yang belum disimpan.
+  const [tersimpan, setTersimpan] = useState<SiteDoc | null>(null);
   const [meta, setMeta] = useState<any>(null);
   const [sub, setSub] = useState("");
   const [galat, setGalat] = useState<string[]>([]);
   const [lebar, setLebar] = useState<"desktop" | "mobile">("desktop");
-  const [tab, setTab] = useState<"proses" | "desain" | "gambar" | "json">("proses");
+  const [tab, setTab] = useState<"proses" | "teks" | "desain" | "gambar" | "json">("proses");
 
   // aset gambar milik pengguna (belum masuk ke doc sampai digenerate/disimpan)
   const [logo, setLogo] = useState<string>("");
@@ -72,6 +75,22 @@ export default function Wizard() {
   const [pakaiContoh, setPakaiContoh] = useState(false);
   const [hero, setHero] = useState<string>("");
   const [galeri, setGaleri] = useState<string[]>([]);
+
+  /**
+   * Menerima dokumen dari server. Bila `pertahankanTeks`, ketikan yang belum
+   * disimpan di tab Teks tidak ikut tertimpa (dipakai saat menyimpan gambar).
+   */
+  function dariServer(d: SiteDoc, pertahankanTeks = false) {
+    setTersimpan(d);
+    setDoc((lama) => !pertahankanTeks || !lama ? d : {
+      ...d,
+      meta: lama.meta,
+      sections: lama.sections,
+      produk: d.produk.map((p, i) => lama.produk[i]
+        ? { ...p, nama: lama.produk[i].nama, harga: lama.produk[i].harga, deskripsi: lama.produk[i].deskripsi }
+        : p),
+    });
+  }
 
   const set = (k: keyof Brief) => (e: any) => setBrief({ ...brief, [k]: e.target.value });
 
@@ -103,7 +122,7 @@ export default function Wizard() {
       }),
     });
     const j = await r.json();
-    if (j.site) setDoc(j.site.versions[0].doc);
+    if (j.site) dariServer(j.site.versions[0].doc, true);
   }
 
   /* ------------------------------ generasi ------------------------------ */
@@ -120,7 +139,7 @@ export default function Wizard() {
       const j = await r.json();
       setLog(j.log ?? []);
       if (!j.ok) { setGalat(j.galat ?? ["Terjadi kesalahan."]); return; }
-      setDoc(j.doc); setMeta(j.meta); setSub(j.subdomain); setLangkah(2);
+      dariServer(j.doc); setMeta(j.meta); setSub(j.subdomain); setLangkah(2);
       if (pakaiContoh) await pasangFotoProdukContoh(j.subdomain, j.doc);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e: any) {
@@ -143,7 +162,7 @@ export default function Wizard() {
       body: JSON.stringify({ aksi: "media", subdomain, media: {}, produkGambar }),
     });
     const j = await r.json();
-    if (j.site) setDoc(j.site.versions[0].doc);
+    if (j.site) dariServer(j.site.versions[0].doc, true);
   }
 
   function isiContoh() {
@@ -157,6 +176,7 @@ export default function Wizard() {
   async function gantiTema(preset: ThemeId) {
     if (!doc) return;
     setDoc({ ...doc, theme: { preset } });   // pratinjau langsung
+    setTersimpan((t) => (t ? { ...t, theme: { preset } } : t));
     await fetch("/api/site", {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ aksi: "tema", subdomain: sub, preset }),
@@ -320,6 +340,7 @@ export default function Wizard() {
                   )}
                   <span className="truncate">{alamatPublik(sub).teks}</span>
                 </code>
+                <button onClick={() => setTab("teks")} className={btnSm}>Edit Teks</button>
                 <button onClick={() => setTab("desain")} className={btnSm}>Ganti Tema</button>
                 <button onClick={() => generate(false)} disabled={sibuk} className={btnSm}>Buat Ulang</button>
                 {langkah === 2
@@ -359,7 +380,7 @@ export default function Wizard() {
         {/* ============================ PANEL KANAN ============================ */}
         <aside className="kaca naik naik-2 h-fit rounded-2xl p-5 xl:sticky xl:top-6">
           <div className="mb-4 flex flex-wrap gap-1 rounded-xl border border-violet-200/70 bg-white p-1">
-            {([["proses", "Proses"], ["desain", "Desain"], ["gambar", "Gambar"], ["json", "JSON"]] as const)
+            {([["proses", "Proses"], ["teks", "Teks"], ["desain", "Desain"], ["gambar", "Gambar"], ["json", "JSON"]] as const)
               .map(([id, t]) => (
                 <button key={id} onClick={() => setTab(id)} className={tabCls(tab === id)}>{t}</button>
               ))}
@@ -392,6 +413,17 @@ export default function Wizard() {
               <p className="mt-3 text-xs text-slate-500">
                 Panel ini merekam alur enam langkah mesin generator (Gambar L.4).
               </p>
+            </>
+          )}
+
+          {/* ---------- TEKS (edit konten manual) ---------- */}
+          {tab === "teks" && (
+            <>
+              {!doc && <p className="text-sm text-slate-500">Buat website dulu, lalu tulisannya bisa diedit di sini.</p>}
+              {doc && tersimpan && (
+                <EditKonten doc={doc} tersimpan={tersimpan} sub={sub}
+                  onUbah={setDoc} onTersimpan={(d) => dariServer(d)} />
+              )}
             </>
           )}
 

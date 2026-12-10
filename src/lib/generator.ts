@@ -121,7 +121,7 @@ async function callAnthropic(sys: string, user: string): Promise<string> {
     method: "POST",
     headers,
     body: JSON.stringify({
-      model: process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5",
+      model: process.env.ANTHROPIC_MODEL || "claude-haiku-5-5",
       max_tokens: 4000,
       temperature: 0.3,          // suhu rendah menjaga konsistensi keluaran
       system: sys,
@@ -130,7 +130,7 @@ async function callAnthropic(sys: string, user: string): Promise<string> {
   });
   if (!r.ok) {
     const teks = (await r.text()).slice(0, 400);
-    const model = process.env.ANTHROPIC_MODEL || "claude-haiku-4-5-20251001";
+    const model = process.env.ANTHROPIC_MODEL || "claude-haiku-5-5";
 
     // Galat yang paling sering muncul pada kunci berjenis identity-linked.
     if (/anthropic-workspace-id is required/i.test(teks)) {

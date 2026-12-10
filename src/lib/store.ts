@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { SiteDoc, Brief } from "./schema";
+import { SiteDocSchema, ringkasGalat, type SiteDoc, type Brief } from "./schema";
 import type { ThemeId } from "./themes";
 
 /**
@@ -166,4 +166,101 @@ export function pulihkan(subdomain: string, versi: number): SiteRecord | null {
   });
   tulis(db);
   return rec;
+}
+
+/**
+ * Menyimpan hasil edit teks manual oleh pengguna sebagai versi baru.
+ * Hanya kolom TEKS yang diambil dari klien; struktur bagian (jenis dan
+ * urutan), tema, gambar, urutan produk, dan kontak tetap dari dokumen
+ * tersimpan. Hasil gabungan divalidasi ulang dengan skema yang sama
+ * seperti keluaran AI, sehingga batas panjang dan format tetap terjaga.
+ */
+export function simpanKonten(
+  subdomain: string,
+  konten: { meta?: unknown; sections?: unknown; produk?: unknown },
+): { site: SiteRecord } | { galat: string[] } {
+  const db = baca();
+  const rec = db[subdomain];
+  if (!rec) return { galat: ["Website tidak ditemukan."] };
+  const lama = rec.versions[0].doc;
+
+  const sections = Array.isArray(konten.sections) ? konten.sections : [];
+  const produk = Array.isArray(konten.produk) ? konten.produk : [];
+  if (sections.length !== lama.sections.length ||
+      sections.some((s: any, i) => s?.type !== lama.sections[i].type)) {
+    return { galat: ["Susunan bagian website tidak boleh diubah dari menu edit teks."] };
+  }
+  if (produk.length !== lama.produk.length) {
+    return { galat: ["Jumlah produk tidak boleh diubah dari menu edit teks."] };
+  }
+
+  const m: any = konten.meta ?? {};
+  const kandidat = {
+    ...lama,
+    meta: { judul: String(m.judul ?? "").trim(), deskripsi: String(m.deskripsi ?? "").trim() },
+    sections: lama.sections.map((s, i) => ({ type: s.type, props: rapikan((sections[i] as any).props) })),
+    produk: lama.produk.map((p, i) => {
+      const b: any = produk[i] ?? {};
+      const deskripsi = String(b.deskripsi ?? "").trim();
+      return {
+        ...p,
+        nama: String(b.nama ?? "").trim(),
+        harga: Number(b.harga),
+        deskripsi: deskripsi || undefined,
+      };
+    }),
+  };
+
+  const cek = SiteDocSchema.safeParse(kandidat);
+  if (!cek.success) return { galat: ringkasGalat(cek.error).map((g) => terjemahGalat(g, lama)) };
+
+  rec.versions.unshift({
+    versi: rec.versions.length + 1,
+    catatan: "Edit teks manual",
+    createdAt: new Date().toISOString(),
+    doc: cek.data,
+  });
+  tulis(db);
+  return { site: rec };
+}
+
+/** Memangkas spasi di tepi setiap teks, termasuk di dalam daftar poin. */
+function rapikan(x: unknown): unknown {
+  if (typeof x === "string") return x.trim();
+  if (Array.isArray(x)) return x.map(rapikan);
+  if (x && typeof x === "object") {
+    return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, rapikan(v)]));
+  }
+  return x;
+}
+
+/** Mengubah pesan galat skema menjadi kalimat yang mudah dipahami pengguna. */
+function terjemahGalat(g: string, doc: SiteDoc): string {
+  const pisah = g.indexOf(": ");
+  const jalur = pisah < 0 ? g : g.slice(0, pisah);
+  const pesan = pisah < 0 ? "" : g.slice(pisah + 2);
+  const k = jalur.split(".");
+  const KOLOM: Record<string, string> = {
+    judul: "judul", tagline: "tagline", sub: "subjudul", cta: "teks tombol", teks: "teks",
+    lead: "kalimat pengantar", oleh: "nama pemberi testimoni", nama: "nama", harga: "harga",
+    deskripsi: "deskripsi",
+  };
+  let lokasi = jalur;
+  if (k[0] === "meta") lokasi = k[1] === "judul" ? "Judul halaman" : "Deskripsi halaman";
+  else if (k[0] === "sections") {
+    const NAMA: Record<string, string> = {
+      hero: "utama", tentang: "tentang", produk: "produk", keunggulan: "keunggulan",
+      testimoni: "testimoni", galeri: "galeri", kontak: "kontak", footer: "kaki halaman",
+    };
+    const jenis = NAMA[doc.sections[Number(k[1])]?.type ?? ""] ?? "website";
+    lokasi = k[3] === "items"
+      ? `Bagian ${jenis}, poin ${Number(k[4]) + 1}, ${KOLOM[k[5]] ?? k[5]}`
+      : `Bagian ${jenis}, ${KOLOM[k[3]] ?? k[3]}`;
+  } else if (k[0] === "produk") lokasi = `Produk ${Number(k[1]) + 1}, ${KOLOM[k[2]] ?? k[2]}`;
+
+  const maks = pesan.match(/at most (\d+)/);
+  const min = pesan.match(/at least (\d+)/);
+  if (maks) return `${lokasi}: maksimal ${maks[1]} karakter.`;
+  if (min) return min[1] === "1" ? `${lokasi}: tidak boleh kosong.` : `${lokasi}: minimal ${min[1]} karakter.`;
+  return `${lokasi}: ${pesan}`;
 }
