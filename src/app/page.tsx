@@ -5,6 +5,7 @@ import "./beranda.css";
 import GerakBeranda from "@/components/GerakBeranda";
 import TemaCincin from "@/components/TemaCincin";
 import TombolMode from "@/components/TombolMode";
+import MenuSeluler from "@/components/MenuSeluler";
 import { THEMES, THEME_IDS } from "@/lib/themes";
 
 
@@ -13,7 +14,7 @@ const JUDUL = ["Punya", "website", "sendiri,", "cukup", "dengan", "bercerita."];
 const ALUR: [string, string][] = [
   ["Ceritakan usaha", "Enam pertanyaan dalam bahasa sehari-hari: nama, bidang, produk, keunggulan, wilayah, WhatsApp."],
   ["Susun instruksi", "Jawabanmu dirangkai menjadi instruksi terstruktur untuk model bahasa."],
-  ["Bangkitkan konten", "Model mengisi struktur data — judul, deskripsi, katalog — bukan menulis HTML."],
+  ["Bangkitkan konten", "Model mengisi struktur data (judul, deskripsi, katalog), bukan menulis HTML."],
   ["Validasi skema", "Keluaran diperiksa terhadap skema. Yang tidak lolos ditolak dan diminta ulang otomatis, hingga tiga kali percobaan."],
   ["Petakan komponen", "Setiap bagian dipasangkan ke komponen yang sudah teruji, dengan tema pilihan."],
   ["Pratinjau & simpan", "Website tampil sebagai pratinjau di dalam sistem dan tersimpan beserta riwayat versinya."],
@@ -54,6 +55,7 @@ export default function Beranda() {
           </div>
           <TombolMode />
           <Link href="/buat" className="mkt-nav-cta">Mulai</Link>
+          <MenuSeluler />
         </nav>
       </header>
 
@@ -102,7 +104,7 @@ export default function Beranda() {
           <p className="mkt-sub mkt-naik" style={{ animationDelay: "640ms" }}>
             Isi formulir singkat tentang usahamu dengan bahasa sehari-hari. AI akan menyusun
             website profil dan katalog produk lengkap dengan tombol pesan WhatsApp dan lokasi
-            usaha — tanpa perlu menulis kode atau mendesain sendiri.
+            usaha, tanpa perlu menulis kode atau mendesain sendiri.
           </p>
 
           <div className="mkt-aksi mkt-naik" style={{ animationDelay: "760ms" }}>
@@ -116,7 +118,7 @@ export default function Beranda() {
           </div>
 
           <dl className="mkt-angka mkt-naik" style={{ animationDelay: "880ms" }}>
-            {[["10", "tema desain"], ["< 60", "detik per generasi"], ["3", "percobaan perbaikan otomatis"], ["100", "skor aksesibilitas Lighthouse"]]
+            {[["6", "pertanyaan formulir"], ["10", "tema desain"], ["3", "percobaan perbaikan otomatis"]]
               .map(([a, b]) => (
                 <div key={b}>
                   <dt data-hitung={a}>{a}</dt>
@@ -267,8 +269,8 @@ export default function Beranda() {
               <span className="mkt-no">03</span>
               <h3>Sepuluh tema, sepuluh struktur</h3>
               <p>
-                Bukan sekadar ganti warna. Bentuk hero, gaya kartu, susunan galeri —
-                semuanya ikut berubah.
+                Bukan sekadar ganti warna. Bentuk hero, gaya kartu, dan susunan galeri
+                ikut berubah.
               </p>
               <div className="mkt-swatch" aria-hidden="true">
                 {THEME_IDS.map((id) => (
@@ -287,12 +289,6 @@ export default function Beranda() {
                 Katalog produk, tombol pesan WhatsApp, lokasi usaha di Google Maps,
                 metadata pencarian, dan foto yang otomatis diperkecil ke format WebP.
               </p>
-              <div className="mkt-tanda" aria-hidden="true">
-                {["Performa 96+", "Aksesibilitas 100", "SEO 100"].map((t) => (
-                  <span key={t}>{t}</span>
-                ))}
-              </div>
-              <p className="mkt-catatan">Diukur dengan Lighthouse pada website hasil generate.</p>
               <span className="mkt-kilau" />
             </div>
           </article>

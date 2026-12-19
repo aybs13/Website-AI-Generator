@@ -1,5 +1,5 @@
 import type { SiteDoc, Section } from "@/lib/schema";
-import { THEMES, themeVars, rupiah, waLink, type Theme } from "@/lib/themes";
+import { resolveTema, terapkanUrutan, themeVars, rupiah, waLink, type Theme } from "@/lib/themes";
 import Reveal from "./Reveal";
 
 /**
@@ -19,10 +19,12 @@ import Reveal from "./Reveal";
  * ============================================================================
  */
 export default function SiteRenderer({ doc }: { doc: SiteDoc }) {
-  const t = THEMES[doc.theme.preset] ?? THEMES.editorial;
+  // Preset digabung dengan parameter hasil penyesuaian desain (palet, huruf,
+  // tata letak, sudut). Urutan bagian mengikuti parameter "urutan".
+  const t = resolveTema(doc.theme);
   const nama = doc.sections.find((s) => s.type === "hero")?.props.judul ?? doc.meta.judul;
   const wa = waLink(doc.kontak.whatsapp, nama);
-  const isi = doc.sections.filter((s) => s.type !== "footer");
+  const isi = terapkanUrutan(doc.sections, doc.theme.urutan).filter((s) => s.type !== "footer");
   const kaki = doc.sections.filter((s) => s.type === "footer");
   const media = doc.media ?? { galeri: [] as string[] };
 
@@ -51,7 +53,7 @@ export default function SiteRenderer({ doc }: { doc: SiteDoc }) {
       {/* Kunci berubah setiap tema, susunan, atau gambar berubah, sehingga Reveal
           dipasang ulang dan memindai elemen baru. Tanpa ini, elemen yang muncul
           setelah ganti tema di pratinjau tetap tersembunyi (opacity 0). */}
-      <Reveal key={`${t.id}:${doc.sections.map((x) => x.type).join(",")}:${doc.produk.length}:${media.logo ?? ""}:${media.hero ?? ""}:${media.galeri?.length ?? 0}`} />
+      <Reveal key={`${JSON.stringify(doc.theme)}:${doc.sections.map((x) => x.type).join(",")}:${doc.produk.length}:${media.logo ?? ""}:${media.hero ?? ""}:${media.galeri?.length ?? 0}`} />
     </div>
   );
 }
@@ -112,7 +114,7 @@ function Bagian({ s, doc, t, wa, nama }: Props) {
       const isiHero = (
         <>
           <div className="s-rv" data-rv="1">
-            <Eyebrow teks={doc.meta.judul.split("—")[1]?.trim() || "Selamat datang"} gaya={t.eyebrow} />
+            <Eyebrow teks={doc.meta.judul.split(/[—:|]/)[1]?.trim() || "Selamat datang"} gaya={t.eyebrow} />
           </div>
           <h1 className={`s-h1 s-rv${caps}`} data-rv="2">{s.props.tagline}</h1>
           <p className="s-hero-sub s-rv" data-rv="3">{s.props.sub}</p>
@@ -134,6 +136,59 @@ function Bagian({ s, doc, t, wa, nama }: Props) {
               {bg
                 ? <img src={bg} alt="" className="s-hero-sisi-img" />
                 : <span className="s-hero-sisi-kosong">Foto usaha</span>}
+            </div>
+          </section>
+        );
+      }
+
+      // Bentuk "poster": judul raksasa selebar halaman, foto sebagai pita lebar di bawahnya.
+      if (t.hero === "poster") {
+        return (
+          <section className="s-hero s-hero-poster">
+            <div className="s-poster-atas">
+              <div className="s-rv" data-rv="1">
+                <Eyebrow teks={doc.meta.judul.split(/[—:|]/)[1]?.trim() || "Selamat datang"} gaya={t.eyebrow} />
+              </div>
+              <h1 className={`s-h1 s-poster-h1 s-rv${caps}`} data-rv="2">{s.props.tagline}</h1>
+              <div className="s-poster-baris s-rv" data-rv="3">
+                <p className="s-hero-sub">{s.props.sub}</p>
+                <a href={wa} target="_blank" rel="noopener" className="s-btn s-btn-utama">
+                  {s.props.cta}<Panah />
+                </a>
+              </div>
+            </div>
+            <div className="s-poster-foto s-rv" data-rv="4">
+              {bg ? <img src={bg} alt="" /> : <span className="s-hero-sisi-kosong">Foto usaha</span>}
+            </div>
+          </section>
+        );
+      }
+
+      // Bentuk "kolase": teks di kiri, tumpukan tiga foto miring di kanan.
+      if (t.hero === "kolase") {
+        const foto = [bg, ...(media.galeri ?? [])].filter((x): x is string => !!x).slice(0, 3);
+        return (
+          <section className="s-hero s-hero-kolase">
+            <div className="s-hero-kolom">{isiHero}</div>
+            <div className="s-kolase s-rv" data-rv="2" aria-hidden="true">
+              <span className="s-kolase-bulat" />
+              {[0, 1, 2].map((i) => (
+                <figure key={i} className={`s-kolase-foto s-kolase-${i + 1}`}>
+                  {foto[i] ? <img src={foto[i]} alt="" /> : <span className="s-kolase-kosong" />}
+                </figure>
+              ))}
+            </div>
+          </section>
+        );
+      }
+
+      // Bentuk "bingkai": foto penuh di dalam bingkai membulat, teks di kartu yang menumpang.
+      if (t.hero === "bingkai") {
+        return (
+          <section className="s-hero s-hero-bingkai">
+            <div className={`s-bingkai ${bg ? "" : "s-bingkai-polos"}`}>
+              {bg && <img src={bg} alt="" className="s-bingkai-img" />}
+              <div className="s-bingkai-kartu">{isiHero}</div>
             </div>
           </section>
         );
@@ -181,6 +236,24 @@ function Bagian({ s, doc, t, wa, nama }: Props) {
             </div>
             <p className="s-lead">{s.props.lead}</p>
           </header>
+          {t.kartu === "menu" ? (
+            /* menu: daftar harga ala papan menu, nama dan harga dihubungkan titik-titik */
+            <ol className="s-menu">
+              {doc.produk.map((p, i) => (
+                <li key={i} className="s-menu-item s-rv" data-rv={String((i % 4) + 1)}>
+                  {p.gambarUrl && <img src={p.gambarUrl} alt={p.nama} loading="lazy" className="s-menu-foto" />}
+                  <div className="s-menu-isi">
+                    <div className="s-menu-baris">
+                      <h3>{p.nama}</h3>
+                      <span className="s-menu-titik" aria-hidden="true" />
+                      <span className="s-harga">{rupiah(p.harga)}</span>
+                    </div>
+                    {p.deskripsi && <p>{p.deskripsi}</p>}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          ) : (
           <div className={`s-produk-grid s-kartu-${t.kartu}`}>
             {doc.produk.map((p, i) => (
               <article key={i} className="s-kartu s-rv" data-rv={String((i % 4) + 1)}>
@@ -197,6 +270,7 @@ function Bagian({ s, doc, t, wa, nama }: Props) {
               </article>
             ))}
           </div>
+          )}
         </section>
       );
 
@@ -239,6 +313,7 @@ function Bagian({ s, doc, t, wa, nama }: Props) {
       const g = media.galeri ?? [];
       const kelas = t.galeri === "bento" ? `s-galeri-bento s-b-${Math.min(g.length, 6)}`
                   : t.galeri === "seragam" ? "s-galeri-seragam"
+                  : t.galeri === "masonry" ? "s-galeri-masonry"
                   : "s-galeri-pita";
       return (
         <section className={`s-sec ${t.galeri === "pita-lebar" ? "s-sec-lebar" : ""}`}>
@@ -415,7 +490,8 @@ const CSS = `
 .s-hero-foto .s-eyebrow-garis::before,
 .s-hero-foto .s-eyebrow-titik::before{background:var(--hero-ink)}
 .s-hero-foto .s-eyebrow-kotak::before{border-color:var(--hero-ink)}
-.s-h1{
+/* Selektor diawali .site-root agar menang atas reset ".site-root h1{margin:0}". */
+.site-root .s-h1{
   font-size:clamp(2.5rem, 6.4vw, var(--hero-scale));
   font-size:clamp(1.9rem, 7.4cqi, var(--hero-scale));
   margin:0 0 22px; text-wrap:balance;
@@ -756,4 +832,159 @@ const CSS = `
   background:transparent; color:var(--ink); border:1px solid var(--line);
 }
 .s-btn-peta:hover{border-color:var(--accent); color:var(--accent)}
+/* ================= HERO — gaya tambahan ================= */
+/* poster: judul raksasa selebar halaman */
+.s-hero-poster{background:var(--bg); border-bottom:1px solid var(--line)}
+.s-poster-atas{
+  max-width:var(--maks); margin:0 auto;
+  padding:clamp(56px,10cqi,128px) var(--pad-x) clamp(28px,4cqi,48px);
+}
+.site-root .s-poster-h1{
+  font-size:clamp(2.6rem, 11.5cqi, 9.5rem); line-height:.95; letter-spacing:-.05em;
+  margin:0 0 clamp(26px,4cqi,48px); max-width:14ch; padding-bottom:.08em;
+}
+.s-poster-baris{
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:24px; align-items:end;
+  border-top:1px solid var(--ink); padding-top:22px;
+}
+.s-poster-baris .s-hero-sub{margin:0; max-width:52ch}
+.s-poster-foto{
+  position:relative; margin:0 var(--pad-x) clamp(40px,6cqi,72px);
+  aspect-ratio:21/9; overflow:hidden; border-radius:var(--radius); background:var(--surface);
+}
+.s-poster-foto img{width:100%; height:100%; object-fit:cover; transition:transform 1.4s var(--ease)}
+.s-poster-foto:hover img{transform:scale(1.03)}
+@media(max-width:760px){
+  .s-poster-baris{grid-template-columns:1fr}
+  .s-poster-baris .s-btn{justify-self:start}
+  .s-poster-foto{aspect-ratio:4/3}
+}
+
+/* kolase: tiga foto bertumpuk dan miring */
+.s-hero-kolase{
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-items:center;
+  background:
+    radial-gradient(90% 70% at 85% 30%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%),
+    var(--bg);
+  border-bottom:1px solid var(--line);
+}
+.s-hero-kolase .s-hero-kolom{padding:clamp(64px,11cqi,132px) clamp(24px,5cqi,72px)}
+.s-hero-kolase .s-hero-sub{margin-left:0; margin-right:0; max-width:46ch}
+.s-kolase{position:relative; height:min(70cqi,560px); margin-right:clamp(16px,4cqi,56px)}
+.s-kolase-bulat{
+  position:absolute; width:46%; aspect-ratio:1; right:8%; top:6%; border-radius:50%;
+  background:color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.s-kolase-foto{
+  position:absolute; margin:0; overflow:hidden; background:var(--surface);
+  border:6px solid var(--surface); border-radius:calc(var(--radius) + 4px);
+  box-shadow:0 2px 4px rgba(0,0,0,.06), 0 30px 60px -26px rgba(0,0,0,.45);
+  transition:transform .8s var(--ease);
+}
+.s-kolase-foto img{width:100%; height:100%; object-fit:cover}
+.s-kolase-1{width:58%; height:72%; left:14%; top:12%; transform:rotate(-2deg); z-index:2}
+.s-kolase-2{width:38%; height:44%; right:0; top:0; transform:rotate(5deg); z-index:3}
+.s-kolase-3{width:40%; height:40%; left:0; bottom:0; transform:rotate(-6deg); z-index:3}
+.s-kolase:hover .s-kolase-1{transform:rotate(0deg) scale(1.01)}
+.s-kolase:hover .s-kolase-2{transform:rotate(2deg) translate(6px,-6px)}
+.s-kolase:hover .s-kolase-3{transform:rotate(-3deg) translate(-6px,6px)}
+.s-kolase-kosong{
+  display:block; width:100%; height:100%;
+  background:linear-gradient(135deg, color-mix(in srgb, var(--accent) 30%, var(--surface)), var(--surface));
+}
+@media(max-width:820px){
+  .s-hero-kolase{grid-template-columns:1fr}
+  .s-kolase{height:min(86cqi,380px); margin:0 var(--pad-x) 40px; order:2}
+}
+
+/* bingkai: foto penuh dalam bingkai membulat, teks di kartu yang menumpang */
+.s-hero-bingkai{padding:clamp(14px,2.4cqi,28px); background:var(--bg)}
+.s-bingkai{
+  position:relative; overflow:hidden; isolation:isolate;
+  min-height:min(82cqi,680px); display:flex; align-items:flex-end;
+  border-radius:calc(var(--radius) * 1.5 + 6px);
+  background:var(--surface);
+}
+.s-bingkai-polos{
+  background:
+    radial-gradient(80% 90% at 80% 10%, color-mix(in srgb, var(--accent) 38%, transparent), transparent 70%),
+    linear-gradient(160deg, color-mix(in srgb, var(--accent) 18%, var(--surface)), var(--surface));
+}
+.s-bingkai-img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:-1}
+.s-bingkai-kartu{
+  margin:clamp(16px,3cqi,40px); max-width:560px;
+  padding:clamp(24px,4cqi,44px);
+  background:color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  border:1px solid color-mix(in srgb, var(--line) 80%, transparent);
+  border-radius:calc(var(--radius) + 4px);
+  box-shadow:0 30px 70px -30px rgba(0,0,0,.45);
+}
+.site-root .s-bingkai-kartu .s-h1{font-size:clamp(1.8rem, 5.4cqi, calc(var(--hero-scale) * .82))}
+.s-bingkai-kartu .s-hero-sub{margin-left:0; margin-right:0; margin-bottom:26px}
+
+/* ================= PRODUK — gaya tambahan ================= */
+/* melayang: kartu info menumpuk di bawah foto, harga sebagai label */
+.s-kartu-melayang{row-gap:clamp(28px,3.6vw,44px)}
+.s-kartu-melayang .s-kartu{position:relative; background:none}
+.s-kartu-melayang .s-kartu-foto{aspect-ratio:4/5; border-radius:calc(var(--radius) + 4px)}
+.s-kartu-melayang .s-kartu-isi{
+  position:relative; margin:-56px 14px 0; padding:20px 18px 18px;
+  background:var(--surface); border:1px solid var(--line);
+  border-radius:var(--radius);
+  box-shadow:0 22px 44px -24px rgba(0,0,0,.35);
+  transition:transform .55s var(--ease);
+}
+.s-kartu-melayang .s-kartu:hover .s-kartu-isi{transform:translateY(-6px)}
+.s-kartu-melayang .s-harga{
+  position:absolute; top:-15px; right:16px;
+  padding:5px 12px; border-radius:999px;
+  background:var(--accent); color:var(--accent-ink); font-size:.88rem;
+  box-shadow:0 8px 18px -8px rgba(0,0,0,.45);
+}
+
+/* menu: daftar harga ala papan menu */
+.s-menu{
+  list-style:none; margin:0; padding:0;
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));
+  column-gap:clamp(28px,5cqi,72px);
+}
+.s-menu-item{display:flex; gap:16px; align-items:flex-start; padding:18px 0; border-bottom:1px dashed var(--line)}
+.s-menu-foto{
+  flex:0 0 auto; width:64px; height:64px; object-fit:cover;
+  border-radius:calc(var(--radius) + 2px); border:1px solid var(--line);
+}
+.s-menu-isi{flex:1; min-width:0}
+.s-menu-baris{display:flex; align-items:baseline; gap:10px}
+.s-menu-baris h3{font-size:1.1rem; margin:0; letter-spacing:-.015em}
+.s-menu-titik{flex:1; min-width:24px; border-bottom:2px dotted color-mix(in srgb, var(--ink-soft) 55%, transparent); transform:translateY(-4px)}
+.s-menu-isi p{margin:4px 0 0; font-size:14px; line-height:1.55; color:var(--ink-soft)}
+
+/* ================= KEUNGGULAN — daftar ================= */
+.s-fitur-daftar{grid-template-columns:1fr; gap:0}
+.s-fitur-daftar .s-fitur{
+  display:grid; grid-template-columns:clamp(64px,10cqi,120px) minmax(0,.9fr) minmax(0,1.3fr);
+  gap:clamp(14px,3cqi,40px); align-items:baseline;
+  padding:clamp(20px,3cqi,32px) 0; border-top:1px solid var(--line);
+  transition:padding .5s var(--ease);
+}
+.s-fitur-daftar .s-fitur:last-child{border-bottom:1px solid var(--line)}
+.s-fitur-daftar .s-fitur:hover{padding-left:10px}
+.s-fitur-daftar .s-fitur-garis{display:none}
+.s-fitur-daftar .s-fitur-no{
+  font-family:var(--f-head); font-size:clamp(2rem,5cqi,3.6rem); font-weight:600;
+  line-height:1; color:var(--accent); letter-spacing:-.04em;
+}
+.s-fitur-daftar h3{font-size:clamp(1.1rem,2.2cqi,1.5rem); margin:0}
+@media(max-width:700px){
+  .s-fitur-daftar .s-fitur{grid-template-columns:56px 1fr}
+  .s-fitur-daftar .s-fitur p{grid-column:2}
+}
+
+/* ================= GALERI — masonry ================= */
+.s-galeri-masonry{display:block; columns:3 220px; column-gap:clamp(10px,1.4vw,18px)}
+.s-galeri-masonry figure{break-inside:avoid; margin:0 0 clamp(10px,1.4vw,18px); aspect-ratio:3/4}
+.s-galeri-masonry figure:nth-child(3n+2){aspect-ratio:1}
+.s-galeri-masonry figure:nth-child(4n+3){aspect-ratio:4/5}
+.s-galeri-masonry figure:nth-child(5n){aspect-ratio:16/11}
 `;

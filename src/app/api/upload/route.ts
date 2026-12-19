@@ -38,6 +38,10 @@ const MUTU_WEBP = 78;
  *      terlihat, sehingga skor Lighthouse tetap terjaga (KNF-02).
  *   4. Nama berkas dibangkitkan sistem memakai UUID; nama asli dari pengguna
  *      tidak pernah dipakai, sehingga celah path traversal tertutup (KNF-07).
+ *   5. Gambar disimpan ulang (re-encode) sehingga seluruh metadata, termasuk
+ *      EXIF lokasi GPS, terhapus. sharp tidak menyalin metadata kecuali
+ *      .withMetadata() dipanggil, dan pemanggilan itu sengaja tidak dipakai
+ *      (Subbab 2.2.9 butir g, skenario uji keamanan 8).
  *
  * Berkas disimpan di data/uploads dan disajikan lewat /api/media/<nama>,
  * bukan lewat folder public. Sebabnya, Next.js memetakan isi folder public
