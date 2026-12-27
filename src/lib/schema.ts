@@ -1,5 +1,7 @@
 import { z } from "zod";
-import { THEME_IDS } from "./themes";
+import {
+  THEME_IDS, PALET_IDS, HURUF_IDS, HERO_IDS, KARTU_IDS, FITUR_IDS, GALERI_IDS, SUDUT_IDS, URUTAN_IDS,
+} from "./themes";
 
 /**
  * ============================================================================
@@ -79,13 +81,65 @@ export const SectionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("footer"), props: FooterProps }),
 ]);
 
+/** Setiap parameter tema hanya menerima nilai dari daftar yang diizinkan. */
+export const PARAM_TEMA = {
+  preset: z.enum(THEME_IDS),
+  palet: z.enum(PALET_IDS),
+  huruf: z.enum(HURUF_IDS),
+  hero: z.enum(HERO_IDS),
+  kartu: z.enum(KARTU_IDS),
+  fitur: z.enum(FITUR_IDS),
+  galeri: z.enum(GALERI_IDS),
+  sudut: z.enum(SUDUT_IDS),
+  urutan: z.array(z.enum(URUTAN_IDS)).min(1).max(URUTAN_IDS.length)
+    .refine((a) => new Set(a).size === a.length, "urutan tidak boleh berisi bagian ganda"),
+} as const;
+
+export const ThemeSchema = z.object({
+  preset: PARAM_TEMA.preset,
+  palet: PARAM_TEMA.palet.optional(),
+  huruf: PARAM_TEMA.huruf.optional(),
+  hero: PARAM_TEMA.hero.optional(),
+  kartu: PARAM_TEMA.kartu.optional(),
+  fitur: PARAM_TEMA.fitur.optional(),
+  galeri: PARAM_TEMA.galeri.optional(),
+  sudut: PARAM_TEMA.sudut.optional(),
+  urutan: PARAM_TEMA.urutan.optional(),
+});
+export type ParamTemaDoc = z.infer<typeof ThemeSchema>;
+
+/**
+ * Memvalidasi perubahan parameter tema satu per satu (dari AI maupun klien).
+ * Kunci yang tidak dikenal atau bernilai di luar daftar DITOLAK dan
+ * dilaporkan; hanya parameter yang sah yang diterapkan (skenario uji 5).
+ */
+export function validasiParamTema(masukan: unknown): { sah: Partial<ParamTemaDoc>; ditolak: string[] } {
+  const sah: Record<string, unknown> = {};
+  const ditolak: string[] = [];
+  if (!masukan || typeof masukan !== "object" || Array.isArray(masukan)) {
+    return { sah: {}, ditolak: ["format parameter tidak valid"] };
+  }
+  for (const [k, v] of Object.entries(masukan as Record<string, unknown>)) {
+    const skema = (PARAM_TEMA as Record<string, z.ZodTypeAny>)[k];
+    if (!skema) { ditolak.push(`parameter "${k}" tidak dikenal`); continue; }
+    const r = skema.safeParse(v);
+    if (r.success) sah[k] = r.data;
+    else ditolak.push(`nilai ${String(JSON.stringify(v)).slice(0, 40)} untuk "${k}" tidak diizinkan`);
+  }
+  return { sah: sah as Partial<ParamTemaDoc>, ditolak };
+}
+
 export const SiteDocSchema = z.object({
   meta: z.object({
     judul: z.string().min(1).max(60),
     deskripsi: z.string().min(1).max(160),
   }),
-  /** Model hanya memilih ID preset; seluruh nilai desain ada di themes.ts. */
-  theme: z.object({ preset: z.enum(THEME_IDS) }),
+  /**
+   * Parameter tema. Agen penulis hanya memilih preset; parameter lain diisi
+   * melalui fitur penyesuaian desain. Semua nilai berasal dari daftar
+   * tertutup di themes.ts (Subbab 2.2.8).
+   */
+  theme: ThemeSchema,
   sections: z.array(SectionSchema).min(3).max(9),
   produk: z.array(z.object({
     nama: z.string().min(1).max(80),
@@ -117,17 +171,41 @@ export const SiteDocSchema = z.object({
 export type SiteDoc = z.infer<typeof SiteDocSchema>;
 export type Section = z.infer<typeof SectionSchema>;
 
-/** Masukan pengguna dari formulir terpandu (enam pertanyaan). */
+/** Satu baris produk dari tabel produk pada formulir. */
+export const ProdukMasukanSchema = z.object({
+  nama: z.string().trim().min(1, "Nama produk wajib diisi").max(80, "Nama produk maksimal 80 karakter"),
+  harga: z.number({ invalid_type_error: "Harga harus berupa angka" })
+    .int("Harga harus bilangan bulat").nonnegative("Harga tidak boleh negatif").max(1_000_000_000),
+  deskripsi: z.string().trim().max(160, "Keterangan produk maksimal 160 karakter").optional().default(""),
+});
+export type ProdukMasukan = z.infer<typeof ProdukMasukanSchema>;
+
+/**
+ * Masukan pengguna dari formulir terpandu.
+ * Produk diisi lewat tabel (daftarProduk: nama, harga, keterangan). Kolom
+ * teks lama "produk" tetap diterima agar data yang sudah tersimpan masih
+ * dapat dibuka; bila tabel terisi, kolom itu disusun ulang dari tabel.
+ */
 export const BriefSchema = z.object({
   namaUsaha: z.string().min(2, "Nama usaha wajib diisi").max(60),
   kategori: z.enum(KATEGORI),
-  produk: z.string().min(2, "Isi minimal satu produk"),
+  produk: z.string().optional().default(""),
+  daftarProduk: z.array(ProdukMasukanSchema).max(12, "Maksimal 12 produk").optional().default([]),
   keunggulan: z.string().max(400).optional().default(""),
   wilayah: z.string().max(80).optional().default(""),
   alamat: z.string().max(200).optional().default(""),
   whatsapp: z.string().min(9, "Nomor WhatsApp minimal 9 angka"),
-});
-export type Brief = z.infer<typeof BriefSchema>;
+})
+  .refine((b) => b.daftarProduk.length > 0 || b.produk.trim().length >= 2, {
+    message: "Isi minimal satu produk", path: ["daftarProduk"],
+  })
+  .transform((b) => ({
+    ...b,
+    produk: b.daftarProduk.length
+      ? b.daftarProduk.map((p) => `${p.nama} ${p.harga}`).join(", ")
+      : b.produk,
+  }));
+export type Brief = z.output<typeof BriefSchema>;
 
 /** Ringkasan pesan galat Zod agar dapat dikirim balik ke model sebagai konteks. */
 export function ringkasGalat(err: z.ZodError): string[] {

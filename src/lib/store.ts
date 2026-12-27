@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
-import { SiteDocSchema, ringkasGalat, type SiteDoc, type Brief } from "./schema";
+import crypto from "node:crypto";
+import { SiteDocSchema, ThemeSchema, ringkasGalat, type SiteDoc, type Brief, type ParamTemaDoc } from "./schema";
 import type { ThemeId } from "./themes";
+import { periksaKonten } from "./keamanan";
 
 /**
  * Penyimpanan berkas JSON.
@@ -13,6 +15,8 @@ import type { ThemeId } from "./themes";
 
 export type Versi = { versi: number; catatan: string; createdAt: string; doc: SiteDoc };
 export type SiteRecord = {
+  /** ID acak website (UUID), tidak dapat ditebak dari nama usaha. */
+  id?: string;
   subdomain: string;
   /** Pemilik website. Dasbor hanya menampilkan milik pengguna yang masuk. */
   userId: string;
@@ -20,7 +24,16 @@ export type SiteRecord = {
   status: "draft" | "published";
   publishedAt: string | null;
   versions: Versi[];
-  logs: { durasiMs: number; percobaan: number; tokenKeluar: number; provider: string; at: string }[];
+  logs: {
+    durasiMs: number; percobaan: number; tokenKeluar: number; provider: string; at: string;
+    revisi?: number; skor?: Record<string, number>;
+  }[];
+  /**
+   * Jumlah putaran penyesuaian desain (ganti tema, umpan balik, alternatif,
+   * pengaturan manual). Dipakai sebagai data efektivitas fitur penyesuaian
+   * desain pada pengujian website hasil generate (Subbab 2.2.20).
+   */
+  putaranDesain?: number;
 };
 
 const FILE = path.join(process.cwd(), "data", "db.json");
@@ -43,14 +56,20 @@ export function slugify(s: string): string {
   return base || "usahaku";
 }
 
-/** Menjamin subdomain unik (setara constraint UNIQUE pada tabel sites). */
+/**
+ * Menjamin subdomain unik dan tidak dapat ditebak. Nama usaha diberi akhiran
+ * acak, misalnya "kopilentera-k7q2m9", sehingga website orang lain tidak dapat
+ * ditemukan hanya dengan menebak nama usahanya (Subbab 2.2.9 butir h).
+ */
 export function subdomainUnik(nama: string): string {
   const db = baca();
-  const base = slugify(nama);
-  if (!db[base]) return base;
-  let i = 2;
-  while (db[`${base}${i}`]) i++;
-  return `${base}${i}`;
+  const base = slugify(nama).slice(0, 20);
+  const abjad = "abcdefghijkmnpqrstuvwxyz23456789";
+  for (;;) {
+    const akhiran = Array.from(crypto.randomBytes(6), (b) => abjad[b % abjad.length]).join("");
+    const kandidat = `${base}-${akhiran}`;
+    if (!db[kandidat]) return kandidat;
+  }
 }
 
 export function simpanVersi(
@@ -59,7 +78,8 @@ export function simpanVersi(
 ): SiteRecord {
   const db = baca();
   const rec: SiteRecord = db[subdomain] ?? {
-    subdomain, userId, brief, status: "draft", publishedAt: null, versions: [], logs: [],
+    id: crypto.randomUUID(), subdomain, userId, brief, status: "draft", publishedAt: null, versions: [], logs: [],
+    putaranDesain: 0,
   };
   if (!rec.userId) rec.userId = userId;
   rec.brief = brief;
@@ -101,19 +121,50 @@ export function tayangkan(subdomain: string): SiteRecord | null {
   tulis(db);
   return rec;
 }
-/** Mengganti preset tema tanpa membangkitkan ulang konten. */
+/**
+ * Mengganti preset tema tanpa membangkitkan ulang konten. Penyesuaian
+ * parameter sebelumnya dilepas agar tema baru tampil utuh; urutan bagian
+ * dipertahankan karena bukan bagian dari gaya tema.
+ */
 export function gantiTema(subdomain: string, preset: ThemeId): SiteRecord | null {
   const db = baca();
   const rec = db[subdomain];
   if (!rec) return null;
   const doc = JSON.parse(JSON.stringify(rec.versions[0].doc)) as SiteDoc;
-  doc.theme.preset = preset;
+  doc.theme = { preset, ...(doc.theme.urutan ? { urutan: doc.theme.urutan } : {}) };
   rec.versions.unshift({
     versi: rec.versions.length + 1,
     catatan: `Ganti tema ke "${preset}"`,
     createdAt: new Date().toISOString(),
     doc,
   });
+  rec.putaranDesain = (rec.putaranDesain ?? 0) + 1;
+  tulis(db);
+  return rec;
+}
+
+/**
+ * Menerapkan perubahan parameter tema sebagai versi baru. Parameter
+ * divalidasi ulang dengan skema tema sebelum disimpan, dan konten teks
+ * tidak disentuh sama sekali.
+ */
+export function terapkanDesain(
+  subdomain: string, ubah: Partial<ParamTemaDoc>, catatan: string,
+): SiteRecord | null {
+  const db = baca();
+  const rec = db[subdomain];
+  if (!rec) return null;
+  const doc = JSON.parse(JSON.stringify(rec.versions[0].doc)) as SiteDoc;
+  const cek = ThemeSchema.safeParse({ ...doc.theme, ...ubah });
+  if (!cek.success) return null;
+  doc.theme = cek.data;
+  rec.versions.unshift({
+    versi: rec.versions.length + 1,
+    catatan: catatan.slice(0, 160),
+    createdAt: new Date().toISOString(),
+    doc,
+  });
+  rec.putaranDesain = (rec.putaranDesain ?? 0) + 1;
   tulis(db);
   return rec;
 }
@@ -213,6 +264,11 @@ export function simpanKonten(
 
   const cek = SiteDocSchema.safeParse(kandidat);
   if (!cek.success) return { galat: ringkasGalat(cek.error).map((g) => terjemahGalat(g, lama)) };
+
+  // Teks hasil edit manual melewati pemeriksaan keamanan yang sama dengan
+  // keluaran AI: tanpa kata kunci judi online, tautan, maupun kode HTML.
+  const aman = periksaKonten({ meta: cek.data.meta, sections: cek.data.sections, produk: cek.data.produk });
+  if (aman.length) return { galat: aman.map((g) => terjemahGalat(g.replace(/\[(\d+)\]/g, ".$1"), lama)) };
 
   rec.versions.unshift({
     versi: rec.versions.length + 1,

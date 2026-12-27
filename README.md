@@ -350,3 +350,16 @@ otomatis maksimal tiga kali dengan pesan kesalahan dikirim balik sebagai
 konteks perbaikan. Bila tetap gagal, sistem menampilkan pesan galat dan tidak
 merender apa pun. Demo di halaman `/buat` sengaja membuat percobaan pertama
 gagal supaya mekanisme ini terlihat.
+
+---
+
+## Pembaruan pasca seminar proposal (Desember 2026)
+
+Disesuaikan dengan proposal revisi pasca sempro (17 Desember 2026).
+
+| Bagian proposal | Implementasi |
+|---|---|
+| 2.2.10 Writing and review agent | `src/lib/generator.ts`: agen penulis (Claude Haiku 5.5) menyusun JSON, agen peninjau (Claude Haiku 4.5) menilai kesesuaian, bahasa, kelengkapan, panjang (skor 1–5, layak bila semua ≥ 4). Bila belum layak, penulis merevisi paling banyak 2 kali, lalu draf terakhir divalidasi struktur dan keamanannya. Model diatur lewat `ANTHROPIC_MODEL_PENULIS` dan `ANTHROPIC_MODEL_PENINJAU`. |
+| 2.2.8 Penyesuaian desain berbasis umpan balik | `src/lib/desain.ts`, `src/components/PanelDesain.tsx`: umpan balik bahasa alami (diterjemahkan Claude jadi parameter tema), tombol desain alternatif, pengaturan manual (palet, huruf, posisi judul, kartu, keunggulan, galeri, sudut, urutan bagian), riwayat versi dan pemulihan, penghitung putaran desain. Parameter divalidasi terhadap daftar nilai di `src/lib/themes.ts`. |
+| 2.2.9 Keamanan website hasil generate | `src/lib/keamanan.ts`: filter kata kunci judi online beserta variasinya (angka pengganti huruf, huruf dipisah spasi/titik), penolakan URL dan HTML pada semua kolom teks, pemeriksaan ulang konten hasil AI dan hasil edit manual. Agen penulis diinstruksikan menolak data usaha perjudian. CSP di `next.config.mjs`. Gambar disimpan ulang dengan nama UUID tanpa metadata EXIF. Subdomain diberi akhiran acak; perubahan hanya dengan cookie sesi bertanda tangan (token kelola). |
+| 2.2.20 & Tabel 3.1 Pengujian | `node scripts/uji-keamanan.mjs` menjalankan 9 skenario Tabel 3.1. `node scripts/uji-generate.mjs 30` mengukur tingkat keberhasilan generate, rata-rata waktu proses, revisi, dan skor; hasil CSV di `hasil-uji/`. Jalankan saat `npm run dev` aktif. |

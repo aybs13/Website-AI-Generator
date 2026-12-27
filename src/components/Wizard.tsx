@@ -4,9 +4,10 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import SiteRenderer from "./SiteRenderer";
 import EditKonten from "./EditKonten";
+import PanelDesain from "./PanelDesain";
+import TabelProduk, { barisKosong, periksaBaris, keDaftarProduk, type BarisProduk } from "./TabelProduk";
 import type { SiteDoc, Brief, Kategori } from "@/lib/schema";
 import type { LangkahLog } from "@/lib/generator";
-import { THEMES, THEME_IDS, type ThemeId } from "@/lib/themes";
 import { alamatPublik, PUNYA_DOMAIN } from "@/lib/alamat";
 
 const KATEGORI: [Kategori, string][] = [
@@ -20,7 +21,13 @@ const KATEGORI: [Kategori, string][] = [
 const CONTOH: Brief = {
   namaUsaha: "Kopi Lentera",
   kategori: "kuliner",
-  produk: "Kopi susu gula aren 18000, Americano 15000, Roti bakar cokelat 20000, Kopi tubruk 12000",
+  produk: "",
+  daftarProduk: [
+    { nama: "Kopi susu gula aren", harga: 18000, deskripsi: "pakai gula aren asli" },
+    { nama: "Americano", harga: 15000, deskripsi: "" },
+    { nama: "Roti bakar cokelat", harga: 20000, deskripsi: "" },
+    { nama: "Kopi tubruk", harga: 12000, deskripsi: "kopi Toraja diseduh tradisional" },
+  ],
   keunggulan: "biji kopi dari petani Toraja, digiling setiap pagi, tempatnya nyaman buat kerja",
   wilayah: "Makassar dan sekitarnya",
   alamat: "Jl. Sam Ratulangi No. 12, Makassar",
@@ -50,11 +57,14 @@ const CONTOH_GAMBAR = {
 };
 
 const KOSONG: Brief = {
-  namaUsaha: "", kategori: "kuliner", produk: "", keunggulan: "", wilayah: "", alamat: "", whatsapp: "",
+  namaUsaha: "", kategori: "kuliner", produk: "", daftarProduk: [], keunggulan: "", wilayah: "", alamat: "", whatsapp: "",
 };
 
 export default function Wizard() {
   const [brief, setBrief] = useState<Brief>(KOSONG);
+  // Isi tabel produk di formulir. Disimpan sebagai teks agar kolom harga bisa
+  // dikosongkan saat diketik; diubah menjadi angka ketika dikirim.
+  const [baris, setBaris] = useState<BarisProduk[]>([barisKosong()]);
   const [langkah, setLangkah] = useState<1 | 2 | 3>(1);
   const [sibuk, setSibuk] = useState(false);
   const [unggahSibuk, setUnggahSibuk] = useState(false);
@@ -127,12 +137,14 @@ export default function Wizard() {
 
   /* ------------------------------ generasi ------------------------------ */
   async function generate(simulasiCacat = true) {
+    const cekProduk = periksaBaris(baris);
+    if (cekProduk.length) { setGalat(cekProduk); setLangkah(1); return; }
     setSibuk(true); setGalat([]); setLog([]);
     try {
       const r = await fetch("/api/generate", {
         method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          brief, simulasiCacat, subdomain: sub || undefined,
+          brief: { ...brief, produk: "", daftarProduk: keDaftarProduk(baris) }, simulasiCacat, subdomain: sub || undefined,
           media: { logo: logo || undefined, hero: hero || undefined, galeri },
         }),
       });
@@ -167,20 +179,11 @@ export default function Wizard() {
 
   function isiContoh() {
     setBrief(CONTOH);
+    setBaris(CONTOH.daftarProduk.map((p) => ({ nama: p.nama, harga: String(p.harga), deskripsi: p.deskripsi })));
     setLogo(CONTOH_GAMBAR.logo);
     setHero(CONTOH_GAMBAR.hero);
     setGaleri(CONTOH_GAMBAR.galeri);
     setPakaiContoh(true);
-  }
-
-  async function gantiTema(preset: ThemeId) {
-    if (!doc) return;
-    setDoc({ ...doc, theme: { preset } });   // pratinjau langsung
-    setTersimpan((t) => (t ? { ...t, theme: { preset } } : t));
-    await fetch("/api/site", {
-      method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ aksi: "tema", subdomain: sub, preset }),
-    });
   }
 
   async function tayangkan() {
@@ -194,7 +197,7 @@ export default function Wizard() {
   /* -------------------------------- render ------------------------------- */
   return (
     <main className="app mx-auto max-w-[1400px] px-6 py-8">
-      <Link href="/" className="text-sm text-slate-500 transition-colors hover:text-violet-600">← Beranda</Link>
+      <Link href="/" className="inline-flex items-center text-sm text-slate-500 transition-colors hover:text-violet-600 max-md:min-h-11">← Beranda</Link>
 
       <ol className="my-6 flex gap-2">
         {["Ceritakan Usaha", "Atur Tampilan", "Tayangkan"].map((t, i) => {
@@ -237,9 +240,7 @@ export default function Wizard() {
                 </Field>
               </div>
 
-              <Field label="Produk unggulan" hint="Pisahkan dengan koma. Boleh sekalian harganya, contoh: Kopi susu 18000">
-                <textarea className={`${inp} min-h-[80px]`} value={brief.produk} onChange={set("produk")} />
-              </Field>
+              <TabelProduk baris={baris} onUbah={setBaris} inp={inp} />
               <Field label="Apa yang bikin usahamu beda?">
                 <textarea className={`${inp} min-h-[70px]`} value={brief.keunggulan} onChange={set("keunggulan")} />
               </Field>
@@ -341,7 +342,7 @@ export default function Wizard() {
                   <span className="truncate">{alamatPublik(sub).teks}</span>
                 </code>
                 <button onClick={() => setTab("teks")} className={btnSm}>Edit Teks</button>
-                <button onClick={() => setTab("desain")} className={btnSm}>Ganti Tema</button>
+                <button onClick={() => setTab("desain")} className={btnSm}>Atur Desain</button>
                 <button onClick={() => generate(false)} disabled={sibuk} className={btnSm}>Buat Ulang</button>
                 {langkah === 2
                   ? <button onClick={tayangkan} className={`${btnSm} !border-violet-600 !bg-violet-600 !text-white`}>Tayangkan</button>
@@ -368,7 +369,7 @@ export default function Wizard() {
             ) : (
               <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
                 <b>Website sudah ditandai tayang di sistem ini.</b> Alamatnya{" "}
-                <a className="underline" href={`/s/${sub}`}>/s/{sub}</a> — hanya dapat dibuka dari
+                <a className="underline" href={`/s/${sub}`}>/s/{sub}</a> dan hanya dapat dibuka dari
                 komputer tempat aplikasi ini dijalankan. Website <b>belum</b> terbit ke internet
                 dan belum memiliki domain. Untuk menerbitkannya, aplikasi perlu di-<i>deploy</i> ke
                 peladen dan variabel <code>NEXT_PUBLIC_DOMAIN_PUBLIK</code> diisi dengan domain yang
@@ -404,14 +405,21 @@ export default function Wizard() {
               {meta && (
                 <dl className="mt-3 space-y-1 text-sm">
                   <Row k="Provider" v={meta.provider} />
+                  {meta.modelPenulis && <Row k="Agen penulis" v={meta.modelPenulis} />}
+                  {meta.modelPeninjau && <Row k="Agen peninjau" v={meta.modelPeninjau} />}
                   <Row k="Durasi generasi" v={(meta.durasiMs / 1000).toFixed(1) + " detik"} />
-                  <Row k="Percobaan validasi" v={meta.percobaan + " dari 3"} />
+                  <Row k="Pemanggilan penulis" v={String(meta.percobaan)} />
+                  <Row k="Revisi dari peninjau" v={(meta.revisi ?? 0) + " dari 2"} />
+                  {meta.tinjauan?.length > 0 && (() => {
+                    const s = meta.tinjauan[meta.tinjauan.length - 1].skor;
+                    return <Row k="Skor tinjauan (1–5)" v={`${s.kesesuaian} · ${s.bahasa} · ${s.kelengkapan} · ${s.panjang}`} />;
+                  })()}
                   <Row k="Token keluaran" v={"± " + meta.tokenKeluar} />
-                  <Row k="Jumlah bagian" v={doc ? doc.sections.length + " bagian" : "—"} />
+                  <Row k="Jumlah bagian" v={doc ? doc.sections.length + " bagian" : "-"} />
                 </dl>
               )}
               <p className="mt-3 text-xs text-slate-500">
-                Panel ini merekam alur enam langkah mesin generator (Gambar L.4).
+                Panel ini merekam alur mesin generator: agen penulis, agen peninjau, lalu validasi struktur dan keamanan. Skor tinjauan berurutan: kesesuaian, bahasa, kelengkapan, panjang.
               </p>
             </>
           )}
@@ -430,38 +438,8 @@ export default function Wizard() {
           {/* ---------- DESAIN ---------- */}
           {tab === "desain" && (
             <>
-              {!doc && <p className="text-sm text-slate-500">Buat website dulu, lalu tema bisa diganti di sini.</p>}
-              {doc && (
-                <>
-                  <p className="mb-3 text-xs text-slate-500">
-                    Sepuluh tema siap pakai. Mengganti tema tidak mengubah tulisan
-                    maupun foto — hanya tampilannya.
-                  </p>
-                  <div className="gulir grid max-h-[520px] gap-2 overflow-auto pr-1.5">
-                    {THEME_IDS.map((id) => {
-                      const th = THEMES[id];
-                      const aktif = doc.theme.preset === id;
-                      return (
-                        <button key={id} onClick={() => gantiTema(id)}
-                          className={`flex items-center gap-3 rounded-xl border p-2.5 text-left transition-all duration-400 ease-[cubic-bezier(.16,1,.3,1)] ${
-                            aktif ? "border-violet-500/50 bg-violet-500/10 ring-1 ring-violet-500/25"
-                                  : "border-violet-200/70 hover:-translate-y-0.5 hover:border-violet-300 hover:bg-violet-50"}`}>
-                          <span className="flex shrink-0 overflow-hidden rounded-lg border border-violet-200 shadow-sm">
-                            {[th.c.bg, th.c.accent, th.c.ink].map((c, i) => (
-                              <span key={i} style={{ background: c }} className="h-10 w-4" />
-                            ))}
-                          </span>
-                          <span className="min-w-0">
-                            <b className="block text-sm" style={{ fontFamily: th.f.head }}>{th.nama}</b>
-                            <span className="block text-[11.5px] leading-snug text-slate-500 [display:-webkit-box] [-webkit-box-orient:vertical] [-webkit-line-clamp:2] overflow-hidden">{th.deskripsi}</span>
-                          </span>
-                          {aktif && <span className="ml-auto text-xs font-bold text-violet-600">aktif</span>}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
+              {!doc && <p className="text-sm text-slate-500">Buat website dulu, lalu tampilannya bisa diatur di sini.</p>}
+              {doc && sub && <PanelDesain doc={doc} sub={sub} onTersimpan={(d) => dariServer(d, true)} />}
             </>
           )}
 
@@ -570,7 +548,7 @@ function PilihGambar({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={src} alt="" className="h-16 w-20 rounded-lg border border-violet-200 object-cover" />
             <button onClick={() => onHapus(i)} type="button" aria-label="Hapus foto"
-              className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full bg-white text-xs text-slate-900 opacity-0 transition group-hover:opacity-100">
+              className="absolute -right-2 -top-2 grid h-7 w-7 place-items-center rounded-full bg-white text-sm text-slate-900 shadow ring-1 ring-violet-200 transition before:absolute before:-inset-2 before:content-[''] md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100">
               ×
             </button>
           </span>
@@ -602,7 +580,7 @@ function FotoProduk({
         : <span className="grid h-11 w-14 place-items-center rounded-md bg-violet-50 text-[10px] text-slate-500">kosong</span>}
       <span className="min-w-0 flex-1 truncate text-sm">{nama}</span>
       <button type="button" onClick={() => ref.current?.click()} disabled={sibuk}
-        className="rounded-md border border-violet-200 px-2.5 py-1 text-xs font-semibold text-slate-800 transition-colors hover:bg-violet-50 disabled:opacity-50">
+        className="rounded-md border border-violet-200 px-3 py-1 text-xs font-semibold text-slate-800 transition-colors hover:bg-violet-50 disabled:opacity-50 max-md:min-h-11">
         {url ? "Ganti" : "Pilih"}
       </button>
       <input ref={ref} type="file" accept="image/png,image/jpeg,image/webp,image/avif" hidden
@@ -628,11 +606,11 @@ const btnO =
   `transition-all ${EASE} hover:-translate-y-0.5 hover:bg-violet-50`;
 
 const btnSm =
-  "inline-flex items-center gap-1.5 rounded-lg border border-violet-200 bg-white px-3 py-1.5 " +
+  "inline-flex items-center gap-1.5 rounded-lg border border-violet-200 bg-white px-3 py-1.5 max-md:min-h-11 " +
   "text-[13px] font-semibold text-slate-800 transition-colors duration-300 hover:bg-violet-50 disabled:opacity-50";
 
 const tabCls = (on: boolean) =>
-  "rounded-lg px-3 py-1.5 text-[13px] transition-colors duration-300 " +
+  "rounded-lg px-3 py-1.5 text-[13px] transition-colors duration-300 max-md:min-h-11 " +
   (on ? "bg-white shadow-sm ring-1 ring-violet-200 font-semibold text-violet-700" : "text-slate-500 hover:bg-violet-50 hover:text-slate-800");
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {

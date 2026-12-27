@@ -4,6 +4,7 @@ import { generateSite } from "@/lib/generator";
 import { simpanVersi, subdomainUnik, ambil, milikPengguna } from "@/lib/store";
 import { pastikanPengguna } from "@/lib/auth";
 import { lolosBatas } from "@/lib/ratelimit";
+import { periksaBrief } from "@/lib/keamanan";
 import { revalidatePath } from "next/cache";
 
 export const runtime = "nodejs";
@@ -33,12 +34,23 @@ export async function POST(req: Request) {
   }
 
   const brief = parsed.data;
+
+  // Skenario uji keamanan 1–3: kata kunci judi online (beserta variasi
+  // penulisannya), tautan, dan kode HTML ditolak sebelum sampai ke model.
+  const temuan = periksaBrief(brief);
+  if (temuan.length) {
+    return NextResponse.json({ ok: false, galat: temuan, keamanan: true }, { status: 400 });
+  }
+
   // simulasiCacat=true membuat percobaan pertama sengaja gagal validasi agar
   // mekanisme pengulangan otomatis terlihat saat demonstrasi (mode mock saja).
   const hasil = await generateSite(brief, body?.simulasiCacat === true, body?.media);
 
   if (!hasil.ok || !hasil.doc) {
-    return NextResponse.json({ ok: false, galat: hasil.galat, log: hasil.log }, { status: 422 });
+    return NextResponse.json(
+      { ok: false, galat: hasil.galat, log: hasil.log, meta: hasil.meta, ditolakAgen: hasil.ditolakAgen === true },
+      { status: 422 },
+    );
   }
 
   // Subdomain yang dikirim klien hanya dipakai bila memang milik pengguna ini.
@@ -52,6 +64,8 @@ export async function POST(req: Request) {
     tokenKeluar: hasil.meta.tokenKeluar,
     provider: hasil.meta.provider,
     at: new Date().toISOString(),
+    revisi: hasil.meta.revisi,
+    skor: hasil.meta.tinjauan?.at(-1)?.skor,
   }, userId);
 
   // Tanpa ini, halaman tayang menyajikan versi lama sampai masa ISR habis.

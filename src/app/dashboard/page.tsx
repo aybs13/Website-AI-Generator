@@ -16,7 +16,7 @@ export default function Dasbor() {
   return (
     <main className="app mx-auto max-w-5xl px-6 py-12">
       <GerakAplikasi />
-      <Link href="/" className="text-sm text-slate-500 transition-colors hover:text-violet-600">
+      <Link href="/" className="inline-flex items-center text-sm text-slate-500 transition-colors hover:text-violet-600 max-md:min-h-11">
         ← Beranda
       </Link>
 
@@ -31,7 +31,7 @@ export default function Dasbor() {
         </div>
         <Link href="/buat"
           className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-br from-[#6a48e6] to-[#9475ff]
-            px-5 py-2.5 text-sm font-semibold text-white shadow-[0_12px_34px_-14px_rgba(106,72,230,.85)]
+            px-5 py-2.5 text-sm font-semibold text-white max-md:min-h-11 shadow-[0_12px_34px_-14px_rgba(106,72,230,.85)]
             transition-all duration-500 ease-[cubic-bezier(.16,1,.3,1)] hover:-translate-y-0.5 hover:brightness-110">
           + Buat Baru
         </Link>
@@ -94,7 +94,7 @@ export default function Dasbor() {
                 <div>
                   <dt className="text-[11px] uppercase tracking-wider text-slate-500">Generasi</dt>
                   <dd className="mt-0.5 text-[15px] font-semibold tabular-nums">
-                    {s.logs[0] ? `${(s.logs[0].durasiMs / 1000).toFixed(1)} dtk` : "—"}
+                    {s.logs[0] ? `${(s.logs[0].durasiMs / 1000).toFixed(1)} dtk` : "-"}
                   </dd>
                 </div>
               </dl>
@@ -108,12 +108,12 @@ export default function Dasbor() {
               <div className="relative mt-5 flex flex-wrap gap-2">
                 <Link href={`/s/${s.subdomain}`}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200 bg-white
-                    px-3 py-1.5 text-[13px] font-semibold text-slate-800 transition-colors hover:bg-violet-50">
+                    px-3 py-1.5 text-[13px] font-semibold text-slate-800 transition-colors hover:bg-violet-50 max-md:min-h-11">
                   Buka website ↗
                 </Link>
                 <Link href="/buat"
                   className="inline-flex items-center gap-1.5 rounded-lg border border-violet-200 bg-white
-                    px-3 py-1.5 text-[13px] font-semibold text-slate-800 transition-colors hover:bg-violet-50">
+                    px-3 py-1.5 text-[13px] font-semibold text-slate-800 transition-colors hover:bg-violet-50 max-md:min-h-11">
                   Buat baru
                 </Link>
               </div>
